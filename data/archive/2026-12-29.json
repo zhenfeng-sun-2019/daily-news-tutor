@@ -2,56 +2,56 @@
   "date": "2026-12-29",
   "version": 1,
   "mode": "gemini",
-  "generated_at": "2026-12-29T03:41:33.946556+00:00",
+  "generated_at": "2026-12-29T06:43:21.812883+00:00",
   "top_5_news": [
     {
       "domain": "business",
-      "headline": "绿色能源装备",
-      "digest": "中国的超级工厂正全力运转，源源不断地为全球提供丰富的绿色能源装备，助力世界各地的低碳转型发展。",
+      "headline": "广州港货物吞吐量突破7亿吨",
+      "digest": "广州港今年预计完成货物吞吐量七亿吨，商品汽车出口量超过一百二十万辆，正式跻身全国第五个迈入七亿吨俱乐部的大港。",
       "sources": [
         {
           "name": "中国新闻网-财经",
-          "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756394.shtml"
+          "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756529.shtml"
         }
       ]
     },
     {
       "domain": "business",
-      "headline": "智能穿戴新赛道",
-      "digest": "智能穿戴设备正在突破传统领域，向医疗健康、养老和工业等多元场景延伸，成为消费经济的新增长点。",
+      "headline": "北京地铁22号线开通试运营",
+      "digest": "北京地铁二十二号线正式开通试运营，作为京冀之间首条跨省域的城市轨道交通线路，给两地居民通勤带来了极大的便利。",
       "sources": [
         {
           "name": "中国新闻网-财经",
-          "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756473.shtml"
+          "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756551.shtml"
         }
       ]
     },
     {
       "domain": "lifestyle",
-      "headline": "警惕藏盐大户",
-      "digest": "很多食物吃起来并不觉得咸，但其实含钠量已经超标。我们在日常饮食中要多加留意，避免摄入过多的盐分。",
+      "headline": "冬季穿珊瑚绒睡衣做饭存隐患",
+      "digest": "近期多地发生因取暖或厨房用火引发的意外，相关部门提醒大家千万不要穿着易燃的珊瑚绒材质睡衣在厨房做饭。",
       "sources": [
         {
           "name": "中国新闻网-生活",
-          "url": "https://www.chinanews.com.cn/life/2026/12-29/10756403.shtml"
+          "url": "https://www.chinanews.com.cn/life/2026/12-29/10756510.shtml"
         }
       ]
     },
     {
-      "domain": "culture_sports",
-      "headline": "百戏迎春贺岁",
-      "digest": "京城迎来了精彩的贺岁演出季，南北方各类传统好戏轮番登场，为市民在双节期间奉上一场丰富的文化大餐。",
+      "domain": "lifestyle",
+      "headline": "2027年日历将完美复刻2021年",
+      "digest": "细心的网友发现即将到来的二零二七年公历日期与星期排布，竟然和二零二一年一模一样，引发了大家关于日历周期的有趣讨论。",
       "sources": [
         {
-          "name": "中国新闻网-文娱",
-          "url": "https://www.chinanews.com.cn/cul/2026/12-29/10756378.shtml"
+          "name": "中国新闻网-生活",
+          "url": "https://www.chinanews.com.cn/life/2026/12-29/10756486.shtml"
         }
       ]
     },
     {
       "domain": "culture_sports",
-      "headline": "雷挺婕夺冠",
-      "digest": "在国际棋联快棋和超快棋世锦赛上，中国选手雷挺婕凭借出色发挥，成功夺得2026女子快棋世界冠军。",
+      "headline": "中国女棋手雷挺婕夺得世锦赛冠军",
+      "digest": "在国际棋联快棋和超快棋世锦赛中，中国选手雷挺婕凭借出色发挥，成功夺得二零二六年女子快棋世界冠军荣誉。",
       "sources": [
         {
           "name": "中国新闻网-体育",
@@ -64,82 +64,72 @@
     "tech_ai": [],
     "business": [
       {
-        "headline": "智能穿戴升温",
-        "digest": "智能手表与AI眼镜等穿戴设备越发普及，正加速向医疗养老和工业生产等场景延伸。",
+        "headline": "北京地铁22号线开通试运营",
+        "digest": "京冀首条跨省域城市轨道交通线路北京地铁二十二号线开通试运营，极大方便了两地市民日常跨城出行。",
         "sources": [
           {
             "name": "中国新闻网-财经",
-            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756473.shtml"
+            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756551.shtml"
           }
         ]
       },
       {
-        "headline": "物流数字化标准",
-        "digest": "市场监管总局发布了物流企业数字化业务平台与数据管理两项国家标准，将于2027年起正式实施。",
+        "headline": "广州港货物吞吐量突破7亿吨",
+        "digest": "广州港今年货物吞吐量预计突破七亿吨，商品汽车出口超一百二十万辆，外贸发展势头强劲。",
         "sources": [
           {
             "name": "中国新闻网-财经",
-            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756462.shtml"
+            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756529.shtml"
           }
         ]
       },
       {
-        "headline": "美企加码在华投资",
-        "digest": "有多位外企高管表示，中国已成为全球创新策源地，企业正计划规划新一轮在华投资并深化本土创新。",
+        "headline": "元旦假期出入境客流将迎高峰",
+        "digest": "随着通关便利政策落地，预计元旦假期全国口岸日均出入境旅客将达二百三十六万人次，迎来客流小高峰。",
         "sources": [
           {
             "name": "中国新闻网-财经",
-            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756416.shtml"
+            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756526.shtml"
           }
         ]
       }
     ],
     "lifestyle": [
       {
-        "headline": "日常饮食防盐",
-        "digest": "食物不咸不代表钠含量低，日常生活里要提防那些隐藏很深的盐分大户，守护身体健康。",
+        "headline": "冬季千万别穿珊瑚绒睡衣做饭",
+        "digest": "珊瑚绒睡衣面料遇到明火极易燃烧，消防部门提醒广大市民冬季做饭时务必注意厨房着火风险。",
+        "sources": [
+          {
+            "name": "中国新闻网-生活",
+            "url": "https://www.chinanews.com.cn/life/2026/12-29/10756510.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "2027年日历与2021年完全相同",
+        "digest": "网友发现二零二七年的公历排布和二零二一年一模一样，引发大家对时间循环和日历规律的好奇。",
+        "sources": [
+          {
+            "name": "中国新闻网-生活",
+            "url": "https://www.chinanews.com.cn/life/2026/12-29/10756486.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "警惕不咸食物中的隐藏盐分",
+        "digest": "许多吃起来并不咸的加工食品其实含钠很高，日常饮食中一不小心就会摄入超标的盐分。",
         "sources": [
           {
             "name": "中国新闻网-生活",
             "url": "https://www.chinanews.com.cn/life/2026/12-29/10756403.shtml"
           }
         ]
-      },
-      {
-        "headline": "冬季安全取暖",
-        "digest": "气温走低使得取暖设备进入使用高峰，大家要注意用火用电安全，避开常见的冬季防火误区。",
-        "sources": [
-          {
-            "name": "中国新闻网-生活",
-            "url": "https://www.chinanews.com.cn/life/2026/12-27/10755447.shtml"
-          }
-        ]
-      },
-      {
-        "headline": "义务教育均衡发展",
-        "digest": "教育部与财政部共同部署推进义务教育薄弱环节改善，持续提升学校办学质量与优质均衡水平。",
-        "sources": [
-          {
-            "name": "中国新闻网-教育",
-            "url": "https://www.chinanews.com.cn/edu/2026/12-28/10755972.shtml"
-          }
-        ]
       }
     ],
     "culture_sports": [
       {
-        "headline": "百戏迎春演出启幕",
-        "digest": "全国地方戏演出中心正式开启贺岁演出季，南北好戏轮番上演，为双节增添浓厚文化氛围。",
-        "sources": [
-          {
-            "name": "中国新闻网-文娱",
-            "url": "https://www.chinanews.com.cn/cul/2026/12-29/10756378.shtml"
-          }
-        ]
-      },
-      {
-        "headline": "雷挺婕夺得世锦赛冠军",
-        "digest": "在国际棋联快棋和超快棋世锦赛中，中国选手雷挺婕发挥出色，斩获女子快棋世界冠军荣誉。",
+        "headline": "雷挺婕获女子快棋世界冠军",
+        "digest": "中国棋手雷挺婕在国际棋联快棋和超快棋世锦赛上发挥出色，摘得二零二六年女子快棋世界冠军。",
         "sources": [
           {
             "name": "中国新闻网-体育",
@@ -148,12 +138,22 @@
         ]
       },
       {
-        "headline": "青少年冰雪竞技",
-        "digest": "一带一路国际青少年冰雪运动交流大会在乌鲁木齐开幕，多国年轻选手同场竞技交流。",
+        "headline": "百戏迎春贺岁演出季在北京启幕",
+        "digest": "全国地方戏演出中心迎来百戏迎春贺岁演出季，南北好戏轮番登场，为市民奉上丰富文化大餐。",
+        "sources": [
+          {
+            "name": "中国新闻网-文娱",
+            "url": "https://www.chinanews.com.cn/cul/2026/12-29/10756378.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "山西男篮主场大胜福建队取三连胜",
+        "digest": "在CBA常规赛中，山西男篮主场以显著优势击败福建队，顺利收获三连胜并将战绩进一步提升。",
         "sources": [
           {
             "name": "中国新闻网-体育",
-            "url": "https://www.chinanews.com.cn/ty/2026/12-28/10756187.shtml"
+            "url": "https://www.chinanews.com.cn/ty/2026/12-29/10756382.shtml"
           }
         ]
       }
@@ -161,56 +161,40 @@
   },
   "top_5_keywords": [
     {
-      "keyword": "智能穿戴",
-      "why": "因为这类设备正突破传统边界，向医疗健康与养老等新场景快速延伸而备受关注。"
+      "keyword": "跨省轨道交通",
+      "why": "因为京冀首条跨省地铁正式开通试运营，让两地居民的日常跨城通勤变得更加便捷高效。"
     },
     {
-      "keyword": "绿色能源装备",
-      "why": "因为超级工厂的高效运转正持续向全球输出中国制造的绿色技术与产品。"
+      "keyword": "珊瑚绒睡衣",
+      "why": "因为冬季厨房用火安全受到关注，提醒大家这种面料易燃，千万不要穿着它做饭。"
     },
     {
-      "keyword": "藏盐大户",
-      "why": "因为许多食物吃起来不咸却钠超标，引发了大家对日常健康饮食的讨论。"
+      "keyword": "日历复刻",
+      "why": "因为大家发现二零二七年的公历排布和二零二一年一模一样，引发了网络上的趣味热议。"
     },
     {
-      "keyword": "百戏迎春",
-      "why": "因为贺岁演出季的正式启幕为双节期间的文化市场带来了满满的年味。"
+      "keyword": "隐藏盐分",
+      "why": "因为很多食物吃起来不咸但钠含量超标，提醒人们日常饮食需要更加注意健康减盐。"
     },
     {
-      "keyword": "女子快棋冠军",
-      "why": "因为中国选手雷挺婕在国际赛场上斩获佳绩，赢得了广泛的体育赞誉。"
+      "keyword": "快棋世锦赛",
+      "why": "因为中国棋手雷挺婕在国际赛场上沉着应战，成功夺得二零二六年女子快棋世界冠军。"
     }
   ],
   "daily_practice": {
     "id": "2026-12-29-zh-01",
     "lang": "zh",
     "domain": "business",
-    "title": "智能穿戴新赛道",
-    "sentence": "智能穿戴设备正在向医疗和养老等更多场景延伸。",
-    "translation_ja": "スマートウェアラブルデバイスは、医療や介護などのより多くのシーンへと広がっています。",
-    "translation_en": "Smart wearable devices are expanding into more scenarios such as medical care and elderly services.",
-    "key_vocab": [
-      {
-        "word": "智能穿戴",
-        "meaning_ja": "スマートウェアラブル",
-        "meaning_en": "smart wearable",
-        "reading": "zhì néng chuān dài"
-      },
-      {
-        "word": "延伸",
-        "meaning_ja": "広がる、伸びる",
-        "meaning_en": "extend, expand",
-        "reading": "yán shēn"
-      }
-    ],
-    "coach_tip": "朗读时注意“智能”和“穿戴”的词语重音，句尾的“延伸”要读得平稳自然，语速不宜过快。",
+    "title": "跨域轨交带来新变化",
+    "sentence": "京冀首条跨省域城市轨道交通线路正式开通试运营。",
+    "summary": "随着北京地铁二十二号线开通试运营，京冀两地之间的交通连接更加紧密。这条跨省域的城市轨道交通线路，不仅打破了地域壁垒，也为往返两地的上班族和居民提供了更加绿色、快捷的出行选择。对于推动区域协同发展以及提升沿线居民的生活便利度，都有着十分积极的现实意义，让同城化生活变得更加触手可及。",
+    "coach_tip": "注意“跨省域”和“城市轨道交通”之间的自然停顿，语速保持平稳流畅。",
     "sources": [
       {
         "name": "中国新闻网-财经",
-        "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756473.shtml"
+        "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756551.shtml"
       }
     ],
-    "reading": "zhì néng chuān dài shè bèi zhèng zài xiàng yī liáo hé yǎng lǎo děng gèng duō chǎng jǐng yán shēn 。",
     "audio": {
       "status": "pending_tts",
       "normal_url": null,
