@@ -12,6 +12,7 @@ venv/
 
 # macOS
 .DS_Store
+Daily News Tutor.app/
 
 # IDE
 .vscode/
