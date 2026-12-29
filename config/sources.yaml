@@ -11,7 +11,13 @@ meta:
 domains:
   tech_ai:
     label: "科技AI"
-    feeds: [] # 待补充实测鲜活的科技/AI 中文 RSS 源
+    feeds:
+      - name: "少数派"
+        url: "https://sspai.com/feed"
+      - name: "开源中国"
+        url: "https://www.oschina.net/news/rss"
+      - name: "阮一峰的网络日志"
+        url: "https://www.ruanyifeng.com/blog/atom.xml"
 
   business:
     label: "财经商业"

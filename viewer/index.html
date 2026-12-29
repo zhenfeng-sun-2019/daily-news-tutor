@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Daily News Tutor · 每日新闻与跟读</title>
+  <link rel="icon" href="app-icon.png" />
   <style>
     :root {
       --bg: #f6f7f9;
@@ -36,16 +37,16 @@
       line-height: 1.6;
     }
     .container {
-      max-width: 780px;
+      max-width: 760px;
       margin: 0 auto;
-      padding: 20px 16px 64px;
+      padding: 20px 16px 48px;
     }
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       flex-wrap: wrap;
     }
     .brand h1 {
@@ -93,35 +94,92 @@
       color: var(--accent);
       font-weight: 600;
     }
-    .section-title {
-      font-size: 14px;
-      font-weight: 700;
+
+    /* Domain tab bar */
+    .domain-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 14px;
+      padding-bottom: 2px;
+    }
+    .domain-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      white-space: nowrap;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 500;
       color: var(--muted);
-      margin: 24px 0 10px;
-      letter-spacing: 0.02em;
+      background: var(--pill);
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Swipeable single-card deck */
+    .deck-wrap {
+      position: relative;
+    }
+    .deck {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      gap: 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .deck::-webkit-scrollbar { display: none; }
+    .slide {
+      flex: 0 0 100%;
+      width: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 12px;
+      border-radius: 16px;
+      padding: 22px 20px;
+      min-height: 280px;
     }
     .practice-card {
       border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--card) 120px);
+      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--card) 130px);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
     .sentence {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 700;
-      margin: 10px 0 8px;
+      margin: 14px 0 10px;
       line-height: 1.5;
     }
-    .practice-summary {
-      font-size: 15px;
+    .domain-headline {
+      font-size: 21px;
+      font-weight: 700;
+      margin: 14px 0 12px;
+      line-height: 1.45;
+    }
+    .practice-summary, .domain-digest {
+      font-size: 15.5px;
       line-height: 1.85;
       color: var(--text);
-      margin: 8px 0 10px;
+      margin: 12px 0 14px;
       text-align: justify;
     }
     .audio-bar {
@@ -129,7 +187,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      margin: 12px 0 4px;
+      margin: 12px 0 6px;
     }
     .audio-hint {
       font-size: 12px;
@@ -144,61 +202,72 @@
       box-shadow: inset 0 -2px 0 var(--accent), 2px 0 0 var(--accent);
     }
     .tip {
-      margin-top: 12px;
-      padding-top: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
       border-top: 1px solid var(--border);
       font-size: 13px;
-    }
-    .news-item { padding: 13px 16px; }
-    .news-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 4px;
-    }
-    .news-head h3 {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-    }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      color: var(--muted);
-      background: var(--pill);
-      padding: 3px 9px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .digest {
-      margin: 0;
-      font-size: 14px;
       color: var(--text);
-      opacity: 0.92;
     }
     .src-link {
       display: inline-block;
-      margin-top: 6px;
+      margin-top: 10px;
       font-size: 12px;
       color: var(--muted);
       text-decoration: none;
     }
     .src-link:hover { color: var(--accent); text-decoration: underline; }
-    .kw-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 10px;
+
+    /* Bottom navigation controls */
+    .deck-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      gap: 12px;
     }
-    .kw-card { margin: 0; padding: 12px 14px; }
-    .kw-word { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
-    .kw-why { font-size: 13px; color: var(--muted); margin: 0; }
+    .nav-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    .dots {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border);
+      padding: 0;
+      border: none;
+      cursor: pointer;
+      transition: width 0.15s ease, background-color 0.15s ease;
+    }
+    .dot.active {
+      width: 20px;
+      background: var(--accent);
+    }
+    .swipe-hint {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
     .status {
       text-align: center;
       color: var(--muted);
-      padding: 36px 12px;
+      padding: 40px 12px;
       font-size: 14px;
     }
+
     /* Hidden Debug Drawer */
     .drawer-backdrop {
       position: fixed;
@@ -231,6 +300,12 @@
       overflow-y: auto;
       flex: 1;
       font-size: 13px;
+    }
+    .drawer-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 18px 0 6px;
     }
     .raw-item {
       padding: 10px 0;
@@ -296,6 +371,7 @@
     const GITHUB_REPO = "daily-news-tutor";
     const GITHUB_BRANCH = "main";
 
+    const DOMAIN_ORDER = ["tech_ai", "business", "lifestyle", "culture_sports"];
     const DOMAIN_LABELS = {
       tech_ai: "科技AI",
       business: "财经商业",
@@ -318,6 +394,8 @@
     let cachedTimings = null;
     let activeRafId = null;
     let activeTokenEl = null;
+    let slidesCount = 0;
+    let currentSlideIdx = 0;
 
     function buildUrl(filename) {
       const cacheBust = `?t=${Date.now()}`;
@@ -516,6 +594,65 @@
       return `<div class="audio-bar">${btns.join("")}<span class="audio-hint" id="audioStatus"></span></div>`;
     }
 
+    function updateActiveSlideUI(idx) {
+      currentSlideIdx = idx;
+      app.querySelectorAll(".tab-btn").forEach((el, i) => {
+        el.classList.toggle("active", i === idx);
+      });
+      app.querySelectorAll(".dot").forEach((el, i) => {
+        el.classList.toggle("active", i === idx);
+      });
+      const prevBtn = document.getElementById("prevSlideBtn");
+      const nextBtn = document.getElementById("nextSlideBtn");
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= slidesCount - 1;
+    }
+
+    function goToSlide(idx) {
+      const deck = document.getElementById("deck");
+      if (!deck) return;
+      const clamped = Math.max(0, Math.min(slidesCount - 1, idx));
+      const target = deck.children[clamped];
+      if (target) {
+        deck.scrollTo({ left: target.offsetLeft, behavior: "smooth" });
+        updateActiveSlideUI(clamped);
+      }
+    }
+
+    function wireDeckNavigation() {
+      const deck = document.getElementById("deck");
+      if (!deck) return;
+
+      app.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => goToSlide(Number(btn.dataset.slideIdx)));
+      });
+      app.querySelectorAll(".dot").forEach(dot => {
+        dot.addEventListener("click", () => goToSlide(Number(dot.dataset.slideIdx)));
+      });
+      const prevBtn = document.getElementById("prevSlideBtn");
+      const nextBtn = document.getElementById("nextSlideBtn");
+      if (prevBtn) prevBtn.addEventListener("click", () => goToSlide(currentSlideIdx - 1));
+      if (nextBtn) nextBtn.addEventListener("click", () => goToSlide(currentSlideIdx + 1));
+
+      let scrollTimer = null;
+      deck.addEventListener("scroll", () => {
+        if (scrollTimer) clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+          const width = deck.clientWidth || 1;
+          const idx = Math.round(deck.scrollLeft / (width + 16));
+          if (idx >= 0 && idx < slidesCount && idx !== currentSlideIdx) {
+            updateActiveSlideUI(idx);
+          }
+        }, 60);
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (drawerBackdrop.classList.contains("open")) return;
+      if (e.key === "ArrowLeft") goToSlide(currentSlideIdx - 1);
+      if (e.key === "ArrowRight") goToSlide(currentSlideIdx + 1);
+    });
+
     function renderDigest(data) {
       stopAudio();
       metaLine.textContent = `${data.date || ""} · 模式：${data.mode || "-"} · 来源：${sourceSelect.value === "github" ? "GitHub 远端" : "本地文件"}`;
@@ -528,60 +665,86 @@
       };
       cachedTimings = null;
 
-      const top5Html = (data.top_5_news || [])
-        .map(item => `
-          <div class="card news-item">
-            <div class="news-head">
-              <h3>${escapeHtml(item.headline)}</h3>
-              <span class="badge">${escapeHtml(DOMAIN_LABELS[item.domain] || item.domain || "")}</span>
-            </div>
-            <p class="digest">${escapeHtml(item.digest)}</p>
-            ${renderSources(item.sources)}
-          </div>
-        `).join("");
+      const domainsMap = data.domains || {};
+      const slides = [];
 
-      const kwHtml = (data.top_5_keywords || [])
-        .map(k => `
-          <div class="card kw-card">
-            <div class="kw-word"># ${escapeHtml(k.keyword)}</div>
-            <p class="kw-why">${escapeHtml(k.why)}</p>
+      // Slide 0: Featured daily shadowing card
+      slides.push({
+        label: "今日跟读",
+        html: `
+          <div class="card practice-card">
+            <span class="badge">${escapeHtml(p.title || "每日跟读一题")}</span>
+            <div class="sentence" id="practiceSentence">${escapeHtml(p.sentence || "（待生成）")}</div>
+            ${renderAudioBar(p.audio)}
+            ${p.summary
+              ? `<p class="practice-summary" id="practiceSummary">${escapeHtml(p.summary)}</p>`
+              : `<p class="practice-summary" style="color:var(--muted)">（重新运行一次 GitHub Actions 后，这里会显示约 300 字纯中文总结）</p>`}
+            ${p.coach_tip ? `<div class="tip"><strong>发音提醒：</strong>${escapeHtml(p.coach_tip)}</div>` : ""}
+            ${renderSources(p.sources)}
           </div>
-        `).join("");
+        `
+      });
 
-      const domainBlocks = Object.entries(data.domains || {})
-        .filter(([, list]) => Array.isArray(list) && list.length > 0)
-        .map(([key, list]) => `
-          <div class="section-title">${escapeHtml(DOMAIN_LABELS[key] || key)}</div>
-          ${list.map(item => `
-            <div class="card news-item">
-              <div class="news-head"><h3>${escapeHtml(item.headline)}</h3></div>
-              <p class="digest">${escapeHtml(item.digest)}</p>
-              ${renderSources(item.sources)}
+      // Slides 1..N: 1 top story per domain
+      const orderedKeys = [
+        ...DOMAIN_ORDER.filter(k => k in domainsMap || k === "tech_ai"),
+        ...Object.keys(domainsMap).filter(k => !DOMAIN_ORDER.includes(k))
+      ];
+      orderedKeys.forEach(key => {
+        const list = Array.isArray(domainsMap[key]) ? domainsMap[key] : [];
+        const topItem = list[0];
+        const label = DOMAIN_LABELS[key] || key;
+        if (!topItem) {
+          slides.push({
+            label,
+            html: `
+              <div class="card">
+                <span class="badge">${escapeHtml(label)}</span>
+                <div class="status">今日暂无该领域入选新闻（推送并重跑一次 Actions 后刷新）。</div>
+              </div>
+            `
+          });
+          return;
+        }
+        slides.push({
+          label,
+          html: `
+            <div class="card">
+              <span class="badge">${escapeHtml(label)} · 今日精选 1 条</span>
+              <div class="domain-headline">${escapeHtml(topItem.headline)}</div>
+              <p class="domain-digest">${escapeHtml(topItem.digest)}</p>
+              ${renderSources(topItem.sources)}
             </div>
-          `).join("")}
-        `).join("");
+          `
+        });
+      });
+
+      slidesCount = slides.length;
+      currentSlideIdx = 0;
 
       app.innerHTML = `
-        <div class="section-title">每日跟读一题</div>
-        <div class="card practice-card">
-          <span class="badge">${escapeHtml(p.title || "跟读练习")}</span>
-          <div class="sentence" id="practiceSentence">${escapeHtml(p.sentence || "（待生成）")}</div>
-          ${renderAudioBar(p.audio)}
-          ${p.summary ? `<p class="practice-summary" id="practiceSummary">${escapeHtml(p.summary)}</p>` : `<p class="practice-summary" style="color:var(--muted)">（重新运行一次 GitHub Actions 后，这里会显示约 300 字纯中文总结）</p>`}
-          ${p.coach_tip ? `<div class="tip"><strong>发音提醒：</strong>${escapeHtml(p.coach_tip)}</div>` : ""}
-          ${renderSources(p.sources)}
+        <nav class="domain-tabs" aria-label="领域切换">
+          ${slides.map((s, i) => `<button class="tab-btn${i === 0 ? " active" : ""}" data-slide-idx="${i}">${escapeHtml(s.label)}</button>`).join("")}
+        </nav>
+
+        <div class="deck-wrap">
+          <div class="deck" id="deck">
+            ${slides.map(s => `<section class="slide">${s.html}</section>`).join("")}
+          </div>
         </div>
 
-        <div class="section-title">今日最热 Top 5</div>
-        ${top5Html || '<div class="card status">暂无</div>'}
-
-        <div class="section-title">最热关键词 Top 5</div>
-        <div class="kw-grid">${kwHtml || '<div class="card status">暂无</div>'}</div>
-
-        ${domainBlocks}
+        <div class="deck-nav">
+          <button class="nav-btn" id="prevSlideBtn" disabled>‹ 上一条</button>
+          <div class="dots">
+            ${slides.map((_, i) => `<button class="dot${i === 0 ? " active" : ""}" data-slide-idx="${i}" aria-label="切换到第 ${i + 1} 张"></button>`).join("")}
+          </div>
+          <button class="nav-btn" id="nextSlideBtn"${slides.length <= 1 ? " disabled" : ""}>下一条 ›</button>
+        </div>
+        <div class="swipe-hint">左右滑动卡片、点击标签或按 ← → 键切换领域</div>
       `;
 
       wireAudioButtons();
+      wireDeckNavigation();
     }
 
     async function loadDigest() {
@@ -613,7 +776,7 @@
             const list = bucket.candidates || [];
             if (!list.length) return "";
             return `
-              <div class="section-title">${escapeHtml(bucket.label || DOMAIN_LABELS[key] || key)}（${list.length} 条）</div>
+              <div class="drawer-section-title">${escapeHtml(bucket.label || DOMAIN_LABELS[key] || key)}（${list.length} 条）</div>
               ${list.map((item, idx) => `
                 <div class="raw-item">
                   <div>${idx + 1}. <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.title)} ↗</a></div>

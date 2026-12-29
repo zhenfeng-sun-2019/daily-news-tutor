@@ -20,7 +20,7 @@ SYSTEM_PROMPT = """你是一位服务于中文资讯与朗读学习软件的编�
    - 每条新闻摘要控制在 30～55 个汉字，轻松好读、避免晦涩黑话。
 3. **每日数量配比**：
    - `top_5_news`：综合最值得看的 5 条（若过滤后不足则尽量接近，宁缺毋滥）。
-   - `domains`：按给定领域键（tech_ai, business, lifestyle, culture_sports），每个领域精选最多 3 条。
+   - `domains`：按给定领域键（tech_ai, business, lifestyle, culture_sports），**每个领域只精选 1 条最重要、最值得读的新闻**（数组长度为 1；若该领域过滤后确无合格候选则为空数组）。
    - `top_5_keywords`：5 个当日热词，每个配 1 句大白话解释它今天为什么被关注。
    - `daily_practice`：挑出最值得深入了解和跟读的 1 个话题，给出：
      - `sentence`：1 句 **15～25 字**、自然地道的核心短句；
