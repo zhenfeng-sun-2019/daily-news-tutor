@@ -135,6 +135,14 @@
       font-size: 12px;
       color: var(--muted);
     }
+    .tok {
+      border-radius: 4px;
+      transition: background-color 0.08s ease, box-shadow 0.08s ease;
+    }
+    .tok.active {
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      box-shadow: inset 0 -2px 0 var(--accent), 2px 0 0 var(--accent);
+    }
     .tip {
       margin-top: 12px;
       padding-top: 10px;
@@ -306,6 +314,10 @@
     const player = document.getElementById("player");
 
     let activeAudioBtn = null;
+    let currentPractice = { sentence: "", summary: "", timingsUrl: null };
+    let cachedTimings = null;
+    let activeRafId = null;
+    let activeTokenEl = null;
 
     function buildUrl(filename) {
       const cacheBust = `?t=${Date.now()}`;
@@ -330,6 +342,25 @@
         .join(" &nbsp; ");
     }
 
+    function clearTextHighlight() {
+      if (activeRafId !== null) {
+        cancelAnimationFrame(activeRafId);
+        activeRafId = null;
+      }
+      if (activeTokenEl) {
+        activeTokenEl.classList.remove("active");
+        activeTokenEl = null;
+      }
+      const sentenceEl = document.getElementById("practiceSentence");
+      const summaryEl = document.getElementById("practiceSummary");
+      if (sentenceEl && currentPractice.sentence) {
+        sentenceEl.textContent = currentPractice.sentence;
+      }
+      if (summaryEl && currentPractice.summary) {
+        summaryEl.textContent = currentPractice.summary;
+      }
+    }
+
     function stopAudio() {
       player.pause();
       player.currentTime = 0;
@@ -338,21 +369,110 @@
         activeAudioBtn.textContent = activeAudioBtn.dataset.label;
         activeAudioBtn = null;
       }
+      clearTextHighlight();
       const statusEl = document.getElementById("audioStatus");
       if (statusEl) statusEl.textContent = "";
     }
 
     player.addEventListener("ended", stopAudio);
 
+    async function ensureTimingsLoaded() {
+      if (cachedTimings) return cachedTimings;
+      const url = currentPractice.timingsUrl;
+      if (!url) return null;
+      try {
+        const res = await fetch(buildUrl(url));
+        if (!res.ok) return null;
+        cachedTimings = await res.json();
+        return cachedTimings;
+      } catch {
+        return null;
+      }
+    }
+
+    function annotateText(text, events, startEventIdx) {
+      let html = "";
+      let pos = 0;
+      let idx = startEventIdx;
+      while (idx < events.length) {
+        const tok = String(events[idx].text || "").trim();
+        if (!tok) { idx++; continue; }
+        const found = text.indexOf(tok, pos);
+        if (found === -1) break;
+        if (found > pos) {
+          html += escapeHtml(text.slice(pos, found));
+        }
+        html += `<span class="tok" data-tok-idx="${idx}">${escapeHtml(tok)}</span>`;
+        pos = found + tok.length;
+        idx++;
+      }
+      if (pos < text.length) {
+        html += escapeHtml(text.slice(pos));
+      }
+      return { html, nextIdx: idx };
+    }
+
+    function applyTokenHighlight(events, mode) {
+      const sentenceEl = document.getElementById("practiceSentence");
+      const summaryEl = document.getElementById("practiceSummary");
+      if (!Array.isArray(events) || !events.length) return false;
+
+      let nextIdx = 0;
+      if (mode !== "summary" && sentenceEl && currentPractice.sentence) {
+        const res = annotateText(currentPractice.sentence, events, nextIdx);
+        sentenceEl.innerHTML = res.html;
+        nextIdx = res.nextIdx;
+      }
+      if (summaryEl && currentPractice.summary) {
+        const res = annotateText(currentPractice.summary, events, nextIdx);
+        summaryEl.innerHTML = res.html;
+      }
+      return true;
+    }
+
+    function findActiveEventIdx(events, currentTime) {
+      let lo = 0;
+      let hi = events.length - 1;
+      let ans = -1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (events[mid].t <= currentTime) {
+          ans = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return ans;
+    }
+
+    function startSyncLoop(events) {
+      const tick = () => {
+        if (!activeAudioBtn || player.ended) return;
+        const idx = findActiveEventIdx(events, player.currentTime);
+        if (idx >= 0) {
+          const el = app.querySelector(`[data-tok-idx="${idx}"]`);
+          if (el && el !== activeTokenEl) {
+            if (activeTokenEl) activeTokenEl.classList.remove("active");
+            el.classList.add("active");
+            activeTokenEl = el;
+          }
+        }
+        activeRafId = requestAnimationFrame(tick);
+      };
+      activeRafId = requestAnimationFrame(tick);
+    }
+
     function wireAudioButtons() {
       const buttons = app.querySelectorAll("[data-audio-src]");
       buttons.forEach(btn => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", async () => {
           const isSame = activeAudioBtn === btn && !player.paused;
           stopAudio();
           if (isSame) return;
 
           const relPath = btn.dataset.audioSrc;
+          const mode = btn.dataset.audioMode;
           const statusEl = document.getElementById("audioStatus");
           player.src = buildUrl(relPath);
           btn.classList.add("playing");
@@ -360,7 +480,16 @@
           activeAudioBtn = btn;
           if (statusEl) statusEl.textContent = "正在播放…";
 
-          player.play().catch(err => {
+          const timings = await ensureTimingsLoaded();
+          if (activeAudioBtn !== btn) return;
+          const trackEvents = timings && timings[mode] && Array.isArray(timings[mode].events)
+            ? timings[mode].events
+            : [];
+          const hasSync = trackEvents.length > 0 && applyTokenHighlight(trackEvents, mode);
+
+          player.play().then(() => {
+            if (hasSync && activeAudioBtn === btn) startSyncLoop(trackEvents);
+          }).catch(err => {
             stopAudio();
             if (statusEl) {
               statusEl.textContent = `暂无法播放（${err.message}），请确认已重跑 Actions 生成音频。`;
@@ -376,13 +505,13 @@
       }
       const btns = [];
       if (audio.normal_url) {
-        btns.push(`<button class="primary" data-audio-src="${escapeHtml(audio.normal_url)}" data-label="▶ 朗读全文">▶ 朗读全文</button>`);
+        btns.push(`<button class="primary" data-audio-mode="normal" data-audio-src="${escapeHtml(audio.normal_url)}" data-label="▶ 朗读全文">▶ 朗读全文</button>`);
       }
       if (audio.slow_url) {
-        btns.push(`<button data-audio-src="${escapeHtml(audio.slow_url)}" data-label="🐢 慢速朗读">🐢 慢速朗读</button>`);
+        btns.push(`<button data-audio-mode="slow" data-audio-src="${escapeHtml(audio.slow_url)}" data-label="🐢 慢速朗读">🐢 慢速朗读</button>`);
       }
       if (audio.summary_url) {
-        btns.push(`<button data-audio-src="${escapeHtml(audio.summary_url)}" data-label="🔊 仅读总结">🔊 仅读总结</button>`);
+        btns.push(`<button data-audio-mode="summary" data-audio-src="${escapeHtml(audio.summary_url)}" data-label="🔊 仅读总结">🔊 仅读总结</button>`);
       }
       return `<div class="audio-bar">${btns.join("")}<span class="audio-hint" id="audioStatus"></span></div>`;
     }
@@ -392,6 +521,12 @@
       metaLine.textContent = `${data.date || ""} · 模式：${data.mode || "-"} · 来源：${sourceSelect.value === "github" ? "GitHub 远端" : "本地文件"}`;
 
       const p = data.daily_practice || {};
+      currentPractice = {
+        sentence: (p.sentence || "").trim(),
+        summary: (p.summary || "").trim(),
+        timingsUrl: (p.audio && p.audio.timings_url) || null
+      };
+      cachedTimings = null;
 
       const top5Html = (data.top_5_news || [])
         .map(item => `
@@ -430,9 +565,9 @@
         <div class="section-title">每日跟读一题</div>
         <div class="card practice-card">
           <span class="badge">${escapeHtml(p.title || "跟读练习")}</span>
-          <div class="sentence">${escapeHtml(p.sentence || "（待生成）")}</div>
+          <div class="sentence" id="practiceSentence">${escapeHtml(p.sentence || "（待生成）")}</div>
           ${renderAudioBar(p.audio)}
-          ${p.summary ? `<p class="practice-summary">${escapeHtml(p.summary)}</p>` : `<p class="practice-summary" style="color:var(--muted)">（重新运行一次 GitHub Actions 后，这里会显示约 300 字纯中文总结）</p>`}
+          ${p.summary ? `<p class="practice-summary" id="practiceSummary">${escapeHtml(p.summary)}</p>` : `<p class="practice-summary" style="color:var(--muted)">（重新运行一次 GitHub Actions 后，这里会显示约 300 字纯中文总结）</p>`}
           ${p.coach_tip ? `<div class="tip"><strong>发音提醒：</strong>${escapeHtml(p.coach_tip)}</div>` : ""}
           ${renderSources(p.sources)}
         </div>
