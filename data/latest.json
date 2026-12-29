@@ -2,12 +2,23 @@
   "date": "2026-12-29",
   "version": 1,
   "mode": "gemini",
-  "generated_at": "2026-12-29T03:36:40.169393+00:00",
+  "generated_at": "2026-12-29T03:41:33.946556+00:00",
   "top_5_news": [
     {
       "domain": "business",
+      "headline": "绿色能源装备",
+      "digest": "中国的超级工厂正全力运转，源源不断地为全球提供丰富的绿色能源装备，助力世界各地的低碳转型发展。",
+      "sources": [
+        {
+          "name": "中国新闻网-财经",
+          "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756394.shtml"
+        }
+      ]
+    },
+    {
+      "domain": "business",
       "headline": "智能穿戴新赛道",
-      "digest": "智能穿戴设备正加速突破传统边界，从日常消费电子向医疗健康、养老照护等应用场景深度延伸。",
+      "digest": "智能穿戴设备正在突破传统领域，向医疗健康、养老和工业等多元场景延伸，成为消费经济的新增长点。",
       "sources": [
         {
           "name": "中国新闻网-财经",
@@ -17,8 +28,8 @@
     },
     {
       "domain": "lifestyle",
-      "headline": "藏盐大户要小心",
-      "digest": "许多食物吃起来并不咸但钠含量严重超标，我们在日常饮食中需要格外注意隐藏的盐分。",
+      "headline": "警惕藏盐大户",
+      "digest": "很多食物吃起来并不觉得咸，但其实含钠量已经超标。我们在日常饮食中要多加留意，避免摄入过多的盐分。",
       "sources": [
         {
           "name": "中国新闻网-生活",
@@ -27,20 +38,9 @@
       ]
     },
     {
-      "domain": "business",
-      "headline": "化妆品新国标出台",
-      "digest": "国家发布化妆品通用标签强制性国家标准，为万亿美妆市场规范发展提供了更清晰的指引。",
-      "sources": [
-        {
-          "name": "中国新闻网-财经",
-          "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756408.shtml"
-        }
-      ]
-    },
-    {
       "domain": "culture_sports",
-      "headline": "百戏迎春贺岁启幕",
-      "digest": "北京全国地方戏演出中心迎来贺岁演出季，南北好戏轮番登场为市民奉上丰富的文化大餐。",
+      "headline": "百戏迎春贺岁",
+      "digest": "京城迎来了精彩的贺岁演出季，南北方各类传统好戏轮番登场，为市民在双节期间奉上一场丰富的文化大餐。",
       "sources": [
         {
           "name": "中国新闻网-文娱",
@@ -50,8 +50,8 @@
     },
     {
       "domain": "culture_sports",
-      "headline": "雷挺婕夺快棋冠军",
-      "digest": "在国际棋联快棋和超快棋世锦赛中，中国选手雷挺婕凭借出色发挥斩获女子快棋世界冠军。",
+      "headline": "雷挺婕夺冠",
+      "digest": "在国际棋联快棋和超快棋世锦赛上，中国选手雷挺婕凭借出色发挥，成功夺得2026女子快棋世界冠军。",
       "sources": [
         {
           "name": "中国新闻网-体育",
@@ -64,8 +64,8 @@
     "tech_ai": [],
     "business": [
       {
-        "headline": "智能穿戴场景拓展",
-        "digest": "智能穿戴设备正向医疗健康和养老照护等更多场景延伸，展现出广阔的市场潜力。",
+        "headline": "智能穿戴升温",
+        "digest": "智能手表与AI眼镜等穿戴设备越发普及，正加速向医疗养老和工业生产等场景延伸。",
         "sources": [
           {
             "name": "中国新闻网-财经",
@@ -74,8 +74,8 @@
         ]
       },
       {
-        "headline": "物流数字化标准发布",
-        "digest": "市场监管总局发布物流企业数字化相关国家标准，助力行业规范化与高质量发展。",
+        "headline": "物流数字化标准",
+        "digest": "市场监管总局发布了物流企业数字化业务平台与数据管理两项国家标准，将于2027年起正式实施。",
         "sources": [
           {
             "name": "中国新闻网-财经",
@@ -84,8 +84,8 @@
         ]
       },
       {
-        "headline": "美企看好中国创新",
-        "digest": "跨国企业高管表示中国已成为全球创新策源地，企业正规划在华开展新一轮投资。",
+        "headline": "美企加码在华投资",
+        "digest": "有多位外企高管表示，中国已成为全球创新策源地，企业正计划规划新一轮在华投资并深化本土创新。",
         "sources": [
           {
             "name": "中国新闻网-财经",
@@ -96,8 +96,8 @@
     ],
     "lifestyle": [
       {
-        "headline": "警惕隐藏高盐食物",
-        "digest": "食物口感不咸不代表钠含量低，日常生活需要科学控盐避免摄入超标。",
+        "headline": "日常饮食防盐",
+        "digest": "食物不咸不代表钠含量低，日常生活里要提防那些隐藏很深的盐分大户，守护身体健康。",
         "sources": [
           {
             "name": "中国新闻网-生活",
@@ -106,20 +106,30 @@
         ]
       },
       {
-        "headline": "教师法修订草案审议",
-        "digest": "我国拟通过修法进一步保障高素质专业化教师队伍建设，推进教育公平与质量提升。",
+        "headline": "冬季安全取暖",
+        "digest": "气温走低使得取暖设备进入使用高峰，大家要注意用火用电安全，避开常见的冬季防火误区。",
+        "sources": [
+          {
+            "name": "中国新闻网-生活",
+            "url": "https://www.chinanews.com.cn/life/2026/12-27/10755447.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "义务教育均衡发展",
+        "digest": "教育部与财政部共同部署推进义务教育薄弱环节改善，持续提升学校办学质量与优质均衡水平。",
         "sources": [
           {
             "name": "中国新闻网-教育",
-            "url": "https://www.chinanews.com.cn/edu/2026/12-28/10755804.shtml"
+            "url": "https://www.chinanews.com.cn/edu/2026/12-28/10755972.shtml"
           }
         ]
       }
     ],
     "culture_sports": [
       {
-        "headline": "百戏迎春贺岁演出",
-        "digest": "北京全国地方戏演出中心正式启幕贺岁演出季，为双节假期增添浓厚文化氛围。",
+        "headline": "百戏迎春演出启幕",
+        "digest": "全国地方戏演出中心正式开启贺岁演出季，南北好戏轮番上演，为双节增添浓厚文化氛围。",
         "sources": [
           {
             "name": "中国新闻网-文娱",
@@ -128,12 +138,22 @@
         ]
       },
       {
-        "headline": "雷挺婕夺得世界冠军",
-        "digest": "中国棋手雷挺婕在国际棋联快棋世锦赛上摘得女子快棋桂冠，表现亮眼。",
+        "headline": "雷挺婕夺得世锦赛冠军",
+        "digest": "在国际棋联快棋和超快棋世锦赛中，中国选手雷挺婕发挥出色，斩获女子快棋世界冠军荣誉。",
         "sources": [
           {
             "name": "中国新闻网-体育",
             "url": "https://www.chinanews.com.cn/ty/2026/12-29/10756363.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "青少年冰雪竞技",
+        "digest": "一带一路国际青少年冰雪运动交流大会在乌鲁木齐开幕，多国年轻选手同场竞技交流。",
+        "sources": [
+          {
+            "name": "中国新闻网-体育",
+            "url": "https://www.chinanews.com.cn/ty/2026/12-28/10756187.shtml"
           }
         ]
       }
@@ -142,55 +162,55 @@
   "top_5_keywords": [
     {
       "keyword": "智能穿戴",
-      "why": "因为新产品和应用场景不断突破传统边界，成为科技消费市场的新亮点。"
+      "why": "因为这类设备正突破传统边界，向医疗健康与养老等新场景快速延伸而备受关注。"
+    },
+    {
+      "keyword": "绿色能源装备",
+      "why": "因为超级工厂的高效运转正持续向全球输出中国制造的绿色技术与产品。"
     },
     {
       "keyword": "藏盐大户",
-      "why": "因为提醒了大家注意那些口感不咸但钠含量超标的日常食物，引发健康讨论。"
-    },
-    {
-      "keyword": "化妆品标签",
-      "why": "因为新国标的发布将对万亿美妆市场产生深远影响，备受消费者和行业关注。"
+      "why": "因为许多食物吃起来不咸却钠超标，引发了大家对日常健康饮食的讨论。"
     },
     {
       "keyword": "百戏迎春",
-      "why": "因为贺岁演出季的启幕拉开了双节丰富多彩的传统文化活动序幕。"
+      "why": "因为贺岁演出季的正式启幕为双节期间的文化市场带来了满满的年味。"
     },
     {
-      "keyword": "雷挺婕",
-      "why": "因为她在国际赛场上勇夺女子快棋世界冠军，为中国智力运动再添荣誉。"
+      "keyword": "女子快棋冠军",
+      "why": "因为中国选手雷挺婕在国际赛场上斩获佳绩，赢得了广泛的体育赞誉。"
     }
   ],
   "daily_practice": {
     "id": "2026-12-29-zh-01",
     "lang": "zh",
-    "domain": "culture_sports",
-    "title": "雷挺婕夺冠",
-    "sentence": "中国选手雷挺婕在国际棋联世锦赛上表现出色，荣获女子快棋世界冠军。",
-    "translation_ja": "中国人選手の雷挺婕選手が国際チェス連盟世界選手権で優れた成績を収め、女子ラピッドの世界チャンピオンに輝きました。",
-    "translation_en": "Chinese player Lei Tingjie performed brilliantly in the FIDE World Championship, winning the women's rapid world title.",
+    "domain": "business",
+    "title": "智能穿戴新赛道",
+    "sentence": "智能穿戴设备正在向医疗和养老等更多场景延伸。",
+    "translation_ja": "スマートウェアラブルデバイスは、医療や介護などのより多くのシーンへと広がっています。",
+    "translation_en": "Smart wearable devices are expanding into more scenarios such as medical care and elderly services.",
     "key_vocab": [
       {
-        "word": "快棋",
-        "meaning_ja": "ラピッドチェス",
-        "meaning_en": "rapid chess",
-        "reading": "kuài qí"
+        "word": "智能穿戴",
+        "meaning_ja": "スマートウェアラブル",
+        "meaning_en": "smart wearable",
+        "reading": "zhì néng chuān dài"
       },
       {
-        "word": "冠军",
-        "meaning_ja": "チャンピオン",
-        "meaning_en": "champion",
-        "reading": "guàn jūn"
+        "word": "延伸",
+        "meaning_ja": "広がる、伸びる",
+        "meaning_en": "extend, expand",
+        "reading": "yán shēn"
       }
     ],
-    "coach_tip": "注意人名“雷挺婕”的发音连贯，多音字和轻声词要读得自然流畅。",
+    "coach_tip": "朗读时注意“智能”和“穿戴”的词语重音，句尾的“延伸”要读得平稳自然，语速不宜过快。",
     "sources": [
       {
-        "name": "中国新闻网-体育",
-        "url": "https://www.chinanews.com.cn/ty/2026/12-29/10756363.shtml"
+        "name": "中国新闻网-财经",
+        "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756473.shtml"
       }
     ],
-    "reading": "zhōng guó xuǎn shǒu léi tǐng jié zài guó jì qí lián shì jǐn sài shàng biǎo xiàn chū sè ， róng huò nǚ zǐ kuài qí shì jiè guàn jūn 。",
+    "reading": "zhì néng chuān dài shè bèi zhèng zài xiàng yī liáo hé yǎng lǎo děng gèng duō chǎng jǐng yán shēn 。",
     "audio": {
       "status": "pending_tts",
       "normal_url": null,
