@@ -1,33 +1,29 @@
 # 白名单中文垂直 RSS 源（不含时政、军事、国际频道）
 # 原则：只读取标题和简短摘要，由 LLM 综合总结并附上原链接。
+# 2026-12-28 实测：已移除停更的新华网旧版 XML（无日期/陈年数据）及中新网-健康（停更于 2026-03）。
 
 meta:
   language: "zh-CN"
   max_items_per_feed: 12
   max_summary_chars: 280
+  max_age_hours: 72
 
 domains:
   tech_ai:
     label: "科技AI"
-    feeds:
-      - name: "新华网-科技"
-        url: "http://www.xinhuanet.com/tech/news_tech.xml"
+    feeds: [] # 待补充实测鲜活的科技/AI 中文 RSS 源
 
   business:
     label: "财经商业"
     feeds:
       - name: "中国新闻网-财经"
         url: "https://www.chinanews.com.cn/rss/finance.xml"
-      - name: "新华网-财经"
-        url: "http://www.xinhuanet.com/fortune/news_fortune.xml"
 
   lifestyle:
     label: "社会生活"
     feeds:
       - name: "中国新闻网-生活"
         url: "https://www.chinanews.com.cn/rss/life.xml"
-      - name: "中国新闻网-健康"
-        url: "https://www.chinanews.com.cn/rss/jk.xml"
       - name: "中国新闻网-教育"
         url: "https://www.chinanews.com.cn/rss/edu.xml"
 

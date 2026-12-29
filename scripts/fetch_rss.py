@@ -1,9 +1,11 @@
-"""Fetch, clean, and deduplicate whitelisted Chinese RSS feeds."""
+"""Fetch, clean, filter by freshness, and deduplicate whitelisted Chinese RSS feeds."""
 
 from __future__ import annotations
 
 import html
 import re
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +35,20 @@ def normalize_title(title: str) -> str:
     return re.sub(r"[\s\-_|—·:：,，.。!！?？]+", "", title).lower()
 
 
+def is_recent(published_raw: str | None, max_age_hours: int, now_utc: datetime) -> bool:
+    """Return True only when the entry has a valid timestamp within max_age_hours."""
+    if not published_raw:
+        return False
+    try:
+        dt = parsedate_to_datetime(published_raw)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt_utc = dt.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return False
+    return (now_utc - dt_utc) <= timedelta(hours=max_age_hours)
+
+
 def load_sources_config(config_path: Path) -> dict[str, Any]:
     with config_path.open("r", encoding="utf-8") as f:
         return yaml.safe_load(f)
@@ -45,11 +61,13 @@ def fetch_single_feed(url: str, timeout: int = 15) -> feedparser.FeedParserDict:
 
 
 def fetch_all_candidates(config_path: Path) -> dict[str, Any]:
-    """Return deduplicated candidate items grouped by domain key."""
+    """Return fresh, deduplicated candidate items grouped by domain key."""
     config = load_sources_config(config_path)
     meta = config.get("meta", {})
     max_per_feed = int(meta.get("max_items_per_feed", 12))
     max_summary_chars = int(meta.get("max_summary_chars", 280))
+    max_age_hours = int(meta.get("max_age_hours", 72))
+    now_utc = datetime.now(timezone.utc)
 
     seen_links: set[str] = set()
     seen_titles: set[str] = set()
@@ -74,7 +92,10 @@ def fetch_all_candidates(config_path: Path) -> dict[str, Any]:
             for entry in parsed.entries[:max_per_feed]:
                 title = clean_text(entry.get("title"), max_chars=120)
                 link = (entry.get("link") or "").strip()
+                published_raw = entry.get("published") or entry.get("updated") or ""
                 if not title or not link:
+                    continue
+                if not is_recent(published_raw, max_age_hours, now_utc):
                     continue
 
                 title_key = normalize_title(title)
@@ -97,7 +118,7 @@ def fetch_all_candidates(config_path: Path) -> dict[str, Any]:
                         "summary": summary,
                         "source": entry_source,
                         "url": link,
-                        "published": clean_text(entry.get("published", ""), max_chars=60),
+                        "published": clean_text(published_raw, max_chars=60),
                     }
                 )
 
@@ -107,5 +128,5 @@ def fetch_all_candidates(config_path: Path) -> dict[str, Any]:
         }
         stats[domain_key] = len(items)
 
-    print(f"[info] Fetched candidates per domain: {stats}")
+    print(f"[info] Fetched fresh candidates (<= {max_age_hours}h) per domain: {stats}")
     return results
