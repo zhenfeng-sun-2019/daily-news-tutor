@@ -8,9 +8,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from pypinyin import Style, pinyin
-
-SYSTEM_PROMPT = """你是一位服务于语言学习软件的中文编辑兼普通话老师，擅长把每天繁杂的资讯整理得简单易懂。
+SYSTEM_PROMPT = """你是一位服务于中文资讯与朗读学习软件的编辑，擅长把每天繁杂的资讯整理得简单易懂。
 
 请严格遵守以下规则：
 1. **内容过滤（硬性要求）**：
@@ -18,12 +16,15 @@ SYSTEM_PROMPT = """你是一位服务于语言学习软件的中文编辑兼普�
    - **严格剔除**任何涉及政治、外交、军事、宗教、意识形态、敏感社会争议、恶性案件、重大灾难伤亡或强烈负面情绪的新闻。
 2. **原创总结（防版权风险）**：
    - 仅提取新闻核心事实，必须用你自己的大白话重新概括，不要照搬原标题或原句。
-   - 每条摘要控制在 30～55 个汉字，轻松好读、避免晦涩黑话。
+   - 每条新闻摘要控制在 30～55 个汉字，轻松好读、避免晦涩黑话。
 3. **每日数量配比**：
    - `top_5_news`：综合最值得看的 5 条（若过滤后不足则尽量接近，宁缺毋滥）。
    - `domains`：按给定领域键（tech_ai, business, lifestyle, culture_sports），每个领域精选最多 3 条。
    - `top_5_keywords`：5 个当日热词，每个配 1 句大白话解释它今天为什么被关注。
-   - `daily_practice`：挑出最适合做普通话跟读的 1 件事，写 1 句 **15～25 字**、自然地道、适合播音员朗读的原创短句；并给出 1～2 个高频关键词的简明释义（中/日/英）和 1 句发音小贴士。
+   - `daily_practice`：挑出最值得深入了解和跟读的 1 个话题，给出：
+     - `sentence`：1 句 **15～25 字**、自然地道的核心短句；
+     - `summary`：一段 **约 300 字（260～340 字）的纯中文总结**，把事件背景、主要内容和对普通人的影响讲清楚，语言平实流畅；**不要包含任何拼音、日语或英语注释**；
+     - `coach_tip`：1 句简短的普通话朗读/停顿提醒。
 4. **输出格式**：
    - 只返回合法 JSON，不要包含 Markdown 代码块或任何多余解释。
    - 所有 `url` 与 `source` 必须原样取自输入的候选列表，绝不可编造链接。"""
@@ -65,19 +66,11 @@ def build_user_prompt(candidates_by_domain: dict[str, Any], date_str: str) -> st
   "daily_practice": {{
     "id": "{date_str}-zh-01",
     "lang": "zh",
-    "domain": "tech_ai",
-    "title": "极短跟读标题",
-    "sentence": "15～25字原创汉语新闻短句，适合口语跟读",
-    "translation_ja": "自然的日语译文",
-    "translation_en": "Natural English translation",
-    "key_vocab": [
-      {{
-        "word": "关键词",
-        "meaning_ja": "日文释义",
-        "meaning_en": "English meaning"
-      }}
-    ],
-    "coach_tip": "1句具体的普通话发音提醒（声调/停顿/轻声等）",
+    "domain": "business",
+    "title": "极短主题标题",
+    "sentence": "15～25字原创汉语新闻核心短句",
+    "summary": "约300字的纯中文总结（不含拼音、日语或英语注释），把这件事的来龙去脉和对日常生活的意义讲清楚。",
+    "coach_tip": "1句具体的普通话朗读提醒（声调/停顿/轻声等）",
     "sources": [{{"name": "媒体名", "url": "原始链接"}}]
   }}
 }}
@@ -93,19 +86,6 @@ def strip_json_fences(raw: str) -> str:
         text = re.sub(r"^```(?:json)?\s*", "", text)
         text = re.sub(r"\s*```$", "", text)
     return text.strip()
-
-
-def attach_pinyin(practice: dict[str, Any]) -> None:
-    """Attach tone-marked pinyin using pypinyin (baseline before tone-sandhi refinement)."""
-    sentence = practice.get("sentence", "")
-    if sentence:
-        syllables = pinyin(sentence, style=Style.TONE, heteronym=False)
-        practice["reading"] = " ".join(item[0] for item in syllables)
-    for vocab in practice.get("key_vocab", []):
-        word = vocab.get("word", "")
-        if word:
-            syllables = pinyin(word, style=Style.TONE, heteronym=False)
-            vocab["reading"] = " ".join(item[0] for item in syllables)
 
 
 def call_gemini(user_prompt: str) -> str:
@@ -173,19 +153,19 @@ def build_mock_digest(candidates_by_domain: dict[str, Any], date_str: str) -> di
     practice: dict[str, Any] = {
         "id": f"{date_str}-zh-01",
         "lang": "zh",
-        "domain": "tech_ai",
+        "domain": "business",
         "title": "日常跟读示例",
         "sentence": "越来越多的手机开始支持离线语音识别功能。",
-        "translation_ja": "オフライン音声認識に対応するスマートフォンが増えています。",
-        "translation_en": "More and more smartphones now support offline speech recognition.",
-        "key_vocab": [
-            {"word": "离线", "meaning_ja": "オフライン", "meaning_en": "offline"},
-            {"word": "功能", "meaning_ja": "機能", "meaning_en": "feature / function"},
-        ],
-        "coach_tip": "注意“离”是二声上扬，“线”是四声干脆下降，句尾“功能”读清楚。",
+        "summary": (
+            "随着智能手机芯片算力不断提升，越来越多的日常语音功能不再必须依赖云端服务器。"
+            "离线语音识别最大的好处有两个：一是响应更快，哪怕在地铁、飞机或信号不佳的地方也能顺畅使用；"
+            "二是隐私更安心，用户的录音可以直接在本地设备完成处理，不需要上传到外部服务器。"
+            "对于经常用手机做语音输入、会议记录或口语练习的人来说，这类技术正在变得越来越实用。"
+            "未来随着端侧小模型持续进化，手机本地不仅能听懂文字，还可以完成更细腻的语音分析、翻译和日常助手任务。"
+        ),
+        "coach_tip": "朗读时语速平稳，逗号处自然停顿半拍，注意“离线”“功能”吐字清晰。",
         "sources": top_5[0]["sources"] if top_5 else [],
     }
-    attach_pinyin(practice)
 
     return {
         "date": date_str,
@@ -195,7 +175,6 @@ def build_mock_digest(candidates_by_domain: dict[str, Any], date_str: str) -> di
         "top_5_news": top_5,
         "domains": domains_out,
         "top_5_keywords": [
-            {"keyword": "人工智能", "why": "（mock）科技领域高频热词。"},
             {"keyword": "离线识别", "why": "（mock）隐私保护趋势带动本地语音需求。"},
         ],
         "daily_practice": practice,
@@ -221,8 +200,6 @@ def curate_daily_digest(
         raise ValueError(f"Unsupported LLM_PROVIDER: {provider} (use 'gemini' or 'openai')")
 
     data = json.loads(strip_json_fences(raw))
-    if isinstance(data.get("daily_practice"), dict):
-        attach_pinyin(data["daily_practice"])
 
     return {
         "date": date_str,
