@@ -26,10 +26,12 @@ def write_json(path: Path, payload: dict) -> None:
 
 
 def validate_digest(digest: dict) -> None:
-    required_keys = ["date", "top_5_news", "domains", "top_5_keywords", "daily_practice"]
+    required_keys = ["date", "domains"]
     missing = [key for key in required_keys if key not in digest]
     if missing:
         raise ValueError(f"Generated digest is missing required keys: {missing}")
+    if not isinstance(digest.get("domains"), dict):
+        raise ValueError("Generated digest field 'domains' must be an object.")
 
 
 def build_debug_raw(candidates: dict, date_str: str) -> dict:
