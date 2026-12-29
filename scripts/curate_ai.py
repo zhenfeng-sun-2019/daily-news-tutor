@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from datetime import datetime, timezone
 from typing import Any
 
@@ -98,16 +99,29 @@ def call_gemini(user_prompt: str) -> str:
     model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
     client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(
-        model=model,
-        contents=user_prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
-            response_mime_type="application/json",
-            temperature=0.3,
-        ),
-    )
-    return response.text or ""
+    backoff_seconds = [5, 15, 30]
+    for attempt in range(len(backoff_seconds) + 1):
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=user_prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_PROMPT,
+                    response_mime_type="application/json",
+                    temperature=0.3,
+                ),
+            )
+            return response.text or ""
+        except Exception as exc:
+            msg = str(exc)
+            is_transient = any(code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED"))
+            if is_transient and attempt < len(backoff_seconds):
+                wait = backoff_seconds[attempt]
+                print(f"[warn] Gemini transient error ({msg[:120]}); retrying in {wait}s...")
+                time.sleep(wait)
+                continue
+            raise
+    return ""
 
 
 def call_openai(user_prompt: str) -> str:
