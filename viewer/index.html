@@ -374,13 +374,13 @@
       }
       const btns = [];
       if (audio.normal_url) {
-        btns.push(`<button class="primary" data-audio-src="${escapeHtml(audio.normal_url)}" data-label="▶ 标准读法">▶ 标准读法</button>`);
+        btns.push(`<button class="primary" data-audio-src="${escapeHtml(audio.normal_url)}" data-label="▶ 朗读全文">▶ 朗读全文</button>`);
       }
       if (audio.slow_url) {
-        btns.push(`<button data-audio-src="${escapeHtml(audio.slow_url)}" data-label="🐢 慢速跟读">🐢 慢速跟读</button>`);
+        btns.push(`<button data-audio-src="${escapeHtml(audio.slow_url)}" data-label="🐢 慢速朗读">🐢 慢速朗读</button>`);
       }
       if (audio.summary_url) {
-        btns.push(`<button data-audio-src="${escapeHtml(audio.summary_url)}" data-label="🔊 朗读总结">🔊 朗读总结</button>`);
+        btns.push(`<button data-audio-src="${escapeHtml(audio.summary_url)}" data-label="🔊 仅读总结">🔊 仅读总结</button>`);
       }
       return `<div class="audio-bar">${btns.join("")}<span class="audio-hint" id="audioStatus"></span></div>`;
     }

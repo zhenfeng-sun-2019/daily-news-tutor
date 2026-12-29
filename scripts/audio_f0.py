@@ -27,14 +27,14 @@ async def _synthesize(text: str, output_path: Path, voice: str, rate: str) -> No
 
 
 def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str, Any]:
-    """Synthesize normal/slow audio for `sentence` and normal audio for `summary`."""
+    """Synthesize normal/slow audio for `sentence + summary`, plus summary-only."""
     practice = digest.get("daily_practice")
     if not isinstance(practice, dict):
         return digest
 
     sentence = (practice.get("sentence") or "").strip()
     summary = (practice.get("summary") or "").strip()
-    if not sentence:
+    if not sentence and not summary:
         practice["audio"] = {
             "status": "skipped_empty",
             "voice": None,
@@ -45,6 +45,7 @@ def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str,
         }
         return digest
 
+    full_text = f"{sentence}\n\n{summary}" if (sentence and summary) else (sentence or summary)
     voice = os.getenv("TTS_VOICE", DEFAULT_VOICE).strip() or DEFAULT_VOICE
     audio_dir = data_dir / "audio"
 
@@ -53,8 +54,8 @@ def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str,
     summary_rel = "audio/latest-summary.mp3" if summary else None
 
     try:
-        asyncio.run(_synthesize(sentence, audio_dir / "latest-normal.mp3", voice, "+0%"))
-        asyncio.run(_synthesize(sentence, audio_dir / "latest-slow.mp3", voice, "-25%"))
+        asyncio.run(_synthesize(full_text, audio_dir / "latest-normal.mp3", voice, "+0%"))
+        asyncio.run(_synthesize(full_text, audio_dir / "latest-slow.mp3", voice, "-25%"))
         if summary:
             asyncio.run(_synthesize(summary, audio_dir / "latest-summary.mp3", voice, "+0%"))
 
@@ -66,7 +67,7 @@ def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str,
             "summary_url": summary_rel,
             "f0_curve_url": None,  # Planned for Month 2 (on-device F0 comparison)
         }
-        print(f"[info] Generated TTS audio using {voice} in {audio_dir}")
+        print(f"[info] Generated TTS audio (full sentence + summary) using {voice} in {audio_dir}")
     except Exception as exc:
         print(f"[warn] TTS generation failed ({exc}); continuing without audio.")
         practice["audio"] = {
