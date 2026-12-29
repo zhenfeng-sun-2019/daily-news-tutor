@@ -32,6 +32,18 @@ def validate_digest(digest: dict) -> None:
         raise ValueError(f"Generated digest is missing required keys: {missing}")
 
 
+def build_debug_raw(candidates: dict, date_str: str) -> dict:
+    """Save the raw fetched RSS candidate list separately for the hidden Debug Menu."""
+    counts = {k: len(v.get("candidates", [])) for k, v in candidates.items()}
+    return {
+        "date": date_str,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "total_candidates": sum(counts.values()),
+        "counts_by_domain": counts,
+        "domains": candidates,
+    }
+
+
 def main() -> None:
     load_dotenv(ROOT_DIR / ".env")
 
@@ -48,11 +60,15 @@ def main() -> None:
 
     latest_path = DATA_DIR / "latest.json"
     archive_path = ARCHIVE_DIR / f"{args.date}.json"
+    debug_raw_path = DATA_DIR / "debug_raw.json"
+
     write_json(latest_path, digest)
     write_json(archive_path, digest)
+    write_json(debug_raw_path, build_debug_raw(candidates, args.date))
 
     print(f"[info] Saved {latest_path}")
     print(f"[info] Saved {archive_path}")
+    print(f"[info] Saved {debug_raw_path}")
 
 
 if __name__ == "__main__":

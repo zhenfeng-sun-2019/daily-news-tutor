@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily News Tutor · 每日新闻与跟读</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #181a1f;
+      --muted: #667085;
+      --border: #e6e8ec;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --pill: #f1f5f9;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --card: #171a21;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #262b35;
+        --accent: #60a5fa;
+        --accent-soft: #1e293b;
+        --pill: #232833;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    button, select {
+      font: inherit;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.ghost {
+      color: var(--muted);
+      background: transparent;
+      border-style: dashed;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 24px 0 10px;
+      letter-spacing: 0.02em;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .practice-card {
+      border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--card) 120px);
+    }
+    .sentence {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 8px 0 4px;
+      line-height: 1.5;
+    }
+    .reading {
+      font-size: 14px;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .trans {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 3px 0;
+    }
+    .vocab-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .vocab-chip {
+      background: var(--pill);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .vocab-chip strong { font-size: 13px; }
+    .tip {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .news-item { padding: 13px 16px; }
+    .news-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .news-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .badge {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--pill);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .digest {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text);
+      opacity: 0.92;
+    }
+    .src-link {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .src-link:hover { color: var(--accent); text-decoration: underline; }
+    .kw-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .kw-card { margin: 0; padding: 12px 14px; }
+    .kw-word { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .kw-why { font-size: 13px; color: var(--muted); margin: 0; }
+    .status {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 12px;
+      font-size: 14px;
+    }
+    /* Hidden Debug Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      justify-content: flex-end;
+      z-index: 100;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: min(560px, 100%);
+      height: 100%;
+      background: var(--card);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .drawer-head h2 { margin: 0; font-size: 16px; }
+    .drawer-body {
+      padding: 14px 16px 36px;
+      overflow-y: auto;
+      flex: 1;
+      font-size: 13px;
+    }
+    .raw-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .raw-item a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .raw-item a:hover { text-decoration: underline; }
+    .raw-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .raw-summary {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Daily News Tutor</h1>
+        <div class="meta" id="metaLine">正在加载…</div>
+      </div>
+      <div class="toolbar">
+        <select id="sourceSelect" title="数据来源">
+          <option value="github">GitHub 最新</option>
+          <option value="local">本地 data/</option>
+        </select>
+        <button id="refreshBtn">刷新</button>
+        <button id="debugBtn" class="ghost" title="查看原始抓到的新闻清单与链接">Debug</button>
+      </div>
+    </header>
+
+    <main id="app">
+      <div class="status">正在读取今日摘要…</div>
+    </main>
+  </div>
+
+  <!-- Hidden Debug Menu Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop">
+    <div class="drawer" role="dialog" aria-label="Debug 原始新闻清单">
+      <div class="drawer-head">
+        <h2>Debug · 原始 RSS 新闻清单</h2>
+        <button id="closeDrawerBtn">关闭</button>
+      </div>
+      <div class="drawer-body" id="debugBody">
+        <div class="status">打开后加载原始抓取列表…</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GITHUB_OWNER = "zhenfeng-sun-2019";
+    const GITHUB_REPO = "daily-news-tutor";
+    const GITHUB_BRANCH = "main";
+
+    const DOMAIN_LABELS = {
+      tech_ai: "科技AI",
+      business: "财经商业",
+      lifestyle: "社会生活",
+      culture_sports: "文化体育"
+    };
+
+    const sourceSelect = document.getElementById("sourceSelect");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const debugBtn = document.getElementById("debugBtn");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+    const app = document.getElementById("app");
+    const metaLine = document.getElementById("metaLine");
+    const debugBody = document.getElementById("debugBody");
+
+    function buildUrl(filename) {
+      const cacheBust = `?t=${Date.now()}`;
+      if (sourceSelect.value === "local") {
+        return `../data/${filename}${cacheBust}`;
+      }
+      return `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/data/${filename}${cacheBust}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderSources(sources) {
+      if (!Array.isArray(sources) || !sources.length) return "";
+      return sources
+        .map(s => `<a class="src-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener">来源：${escapeHtml(s.name)} ↗</a>`)
+        .join(" &nbsp; ");
+    }
+
+    function renderDigest(data) {
+      metaLine.textContent = `${data.date || ""} · 模式：${data.mode || "-"} · 来源：${sourceSelect.value === "github" ? "GitHub 远端" : "本地文件"}`;
+
+      const p = data.daily_practice || {};
+      const vocabHtml = (p.key_vocab || [])
+        .map(v => `<div class="vocab-chip"><strong>${escapeHtml(v.word)}</strong> <span style="color:var(--accent)">${escapeHtml(v.reading || "")}</span> · ${escapeHtml(v.meaning_ja || v.meaning_en || "")}</div>`)
+        .join("");
+
+      const top5Html = (data.top_5_news || [])
+        .map(item => `
+          <div class="card news-item">
+            <div class="news-head">
+              <h3>${escapeHtml(item.headline)}</h3>
+              <span class="badge">${escapeHtml(DOMAIN_LABELS[item.domain] || item.domain || "")}</span>
+            </div>
+            <p class="digest">${escapeHtml(item.digest)}</p>
+            ${renderSources(item.sources)}
+          </div>
+        `).join("");
+
+      const kwHtml = (data.top_5_keywords || [])
+        .map(k => `
+          <div class="card kw-card">
+            <div class="kw-word"># ${escapeHtml(k.keyword)}</div>
+            <p class="kw-why">${escapeHtml(k.why)}</p>
+          </div>
+        `).join("");
+
+      const domainBlocks = Object.entries(data.domains || {})
+        .filter(([, list]) => Array.isArray(list) && list.length > 0)
+        .map(([key, list]) => `
+          <div class="section-title">${escapeHtml(DOMAIN_LABELS[key] || key)}</div>
+          ${list.map(item => `
+            <div class="card news-item">
+              <div class="news-head"><h3>${escapeHtml(item.headline)}</h3></div>
+              <p class="digest">${escapeHtml(item.digest)}</p>
+              ${renderSources(item.sources)}
+            </div>
+          `).join("")}
+        `).join("");
+
+      app.innerHTML = `
+        <div class="section-title">每日跟读一题</div>
+        <div class="card practice-card">
+          <div class="badge">${escapeHtml(p.title || "跟读练习")}</div>
+          <div class="sentence">${escapeHtml(p.sentence || "（待生成）")}</div>
+          <div class="reading">${escapeHtml(p.reading || "")}</div>
+          ${p.translation_ja ? `<div class="trans">日：${escapeHtml(p.translation_ja)}</div>` : ""}
+          ${p.translation_en ? `<div class="trans">EN：${escapeHtml(p.translation_en)}</div>` : ""}
+          ${vocabHtml ? `<div class="vocab-list">${vocabHtml}</div>` : ""}
+          ${p.coach_tip ? `<div class="tip"><strong>发音提醒：</strong>${escapeHtml(p.coach_tip)}</div>` : ""}
+          ${renderSources(p.sources)}
+        </div>
+
+        <div class="section-title">今日最热 Top 5</div>
+        ${top5Html || '<div class="card status">暂无</div>'}
+
+        <div class="section-title">最热关键词 Top 5</div>
+        <div class="kw-grid">${kwHtml || '<div class="card status">暂无</div>'}</div>
+
+        ${domainBlocks}
+      `;
+    }
+
+    async function loadDigest() {
+      app.innerHTML = '<div class="status">正在读取今日摘要…</div>';
+      try {
+        const res = await fetch(buildUrl("latest.json"));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        renderDigest(data);
+      } catch (err) {
+        metaLine.textContent = "读取失败";
+        app.innerHTML = `<div class="card status">无法加载数据（${escapeHtml(err.message)}）。<br/>请确认已推送最新代码，或切换“本地 data/”查看。</div>`;
+      }
+    }
+
+    async function loadDebugRaw() {
+      debugBody.innerHTML = '<div class="status">正在读取原始 RSS 清单…</div>';
+      try {
+        const res = await fetch(buildUrl("debug_raw.json"));
+        if (!res.ok) throw new Error(`HTTP ${res.status}（请先用新版 main.py 跑一次生成 data/debug_raw.json）`);
+        const raw = await res.json();
+
+        const summaryLine = Object.entries(raw.counts_by_domain || {})
+          .map(([k, n]) => `${DOMAIN_LABELS[k] || k}: ${n}`)
+          .join(" / ");
+
+        const sections = Object.entries(raw.domains || {})
+          .map(([key, bucket]) => {
+            const list = bucket.candidates || [];
+            if (!list.length) return "";
+            return `
+              <div class="section-title">${escapeHtml(bucket.label || DOMAIN_LABELS[key] || key)}（${list.length} 条）</div>
+              ${list.map((item, idx) => `
+                <div class="raw-item">
+                  <div>${idx + 1}. <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.title)} ↗</a></div>
+                  <div class="raw-meta">${escapeHtml(item.source)} · ${escapeHtml(item.published)}</div>
+                  ${item.summary ? `<p class="raw-summary">${escapeHtml(item.summary)}</p>` : ""}
+                </div>
+              `).join("")}
+            `;
+          }).join("");
+
+        debugBody.innerHTML = `
+          <div class="meta" style="margin-bottom:8px;">
+            日期：${escapeHtml(raw.date)} · 共抓取 <strong>${raw.total_candidates}</strong> 条（${escapeHtml(summaryLine)}）
+          </div>
+          ${sections}
+        `;
+      } catch (err) {
+        debugBody.innerHTML = `<div class="status">暂未找到 debug_raw.json：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    sourceSelect.addEventListener("change", loadDigest);
+    refreshBtn.addEventListener("click", loadDigest);
+    debugBtn.addEventListener("click", () => {
+      drawerBackdrop.classList.add("open");
+      loadDebugRaw();
+    });
+    closeDrawerBtn.addEventListener("click", () => drawerBackdrop.classList.remove("open"));
+    drawerBackdrop.addEventListener("click", (e) => {
+      if (e.target === drawerBackdrop) drawerBackdrop.classList.remove("open");
+    });
+
+    loadDigest();
+  </script>
+</body>
+</html>
