@@ -357,7 +357,7 @@
   <script>
     const GITHUB_OWNER = "zhenfeng-sun-2019";
     const GITHUB_REPO = "daily-news-tutor";
-    const GITHUB_BRANCH = "main";
+    const GITHUB_BRANCH = "data";
 
     const DOMAIN_ORDER = ["tech_ai", "business", "lifestyle", "culture_sports"];
     const DOMAIN_LABELS = {
@@ -429,6 +429,7 @@
     function stopAudio() {
       player.pause();
       player.currentTime = 0;
+      player.playbackRate = 1.0;
       const prevKey = activeDomainKey;
       if (activeAudioBtn) {
         activeAudioBtn.classList.remove("playing");
@@ -485,21 +486,22 @@
 
     function applyTokenHighlight(domainKey, events, mode) {
       const item = domainItemsMap[domainKey];
-      if (!item || !Array.isArray(events) || !events.length) return false;
+      if (!item || !Array.isArray(events) || !events.length) return { ok: false, startSec: 0 };
       const sentenceEl = document.getElementById(`sentence-${domainKey}`);
       const summaryEl = document.getElementById(`summary-${domainKey}`);
 
       let nextIdx = 0;
-      if (mode !== "summary" && sentenceEl && item.sentence) {
+      if (sentenceEl && item.sentence) {
         const res = annotateText(item.sentence, events, nextIdx);
-        sentenceEl.innerHTML = res.html;
+        if (mode !== "summary") sentenceEl.innerHTML = res.html;
         nextIdx = res.nextIdx;
       }
+      const summaryStartSec = (mode === "summary" && events[nextIdx]) ? Number(events[nextIdx].t || 0) : 0;
       if (summaryEl && item.summary) {
         const res = annotateText(item.summary, events, nextIdx);
         summaryEl.innerHTML = res.html;
       }
-      return true;
+      return { ok: true, startSec: summaryStartSec };
     }
 
     function findActiveEventIdx(events, currentTime) {
@@ -551,6 +553,7 @@
           const statusEl = document.getElementById(`audioStatus-${domainKey}`);
 
           player.src = buildUrl(relPath);
+          player.playbackRate = mode === "slow" ? 0.75 : 1.0;
           btn.classList.add("playing");
           btn.textContent = "⏹ 停止";
           activeAudioBtn = btn;
@@ -559,13 +562,24 @@
 
           const timings = await ensureTimingsLoaded(domainKey);
           if (activeAudioBtn !== btn) return;
-          const trackEvents = timings && timings[mode] && Array.isArray(timings[mode].events)
-            ? timings[mode].events
+          const trackEvents = timings && timings.normal && Array.isArray(timings.normal.events)
+            ? timings.normal.events
             : [];
-          const hasSync = trackEvents.length > 0 && applyTokenHighlight(domainKey, trackEvents, mode);
+          const syncInfo = trackEvents.length > 0
+            ? applyTokenHighlight(domainKey, trackEvents, mode)
+            : { ok: false, startSec: 0 };
+
+          if (mode === "summary" && syncInfo.startSec > 0) {
+            player.addEventListener("loadedmetadata", () => {
+              if (activeAudioBtn === btn) player.currentTime = syncInfo.startSec;
+            }, { once: true });
+          }
 
           player.play().then(() => {
-            if (hasSync && activeAudioBtn === btn) startSyncLoop(domainKey, trackEvents);
+            if (mode === "summary" && syncInfo.startSec > 0 && player.currentTime < syncInfo.startSec - 0.5) {
+              player.currentTime = syncInfo.startSec;
+            }
+            if (syncInfo.ok && activeAudioBtn === btn) startSyncLoop(domainKey, trackEvents);
           }).catch(err => {
             stopAudio();
             if (statusEl) {
@@ -577,19 +591,15 @@
     }
 
     function renderAudioBar(domainKey, audio) {
-      if (!audio || audio.status !== "ready") {
+      const singleUrl = audio && (audio.audio_url || audio.normal_url);
+      if (!audio || audio.status !== "ready" || !singleUrl) {
         return `<div class="audio-bar"><span class="audio-hint">（推送并重跑一次 GitHub Actions 后，此领域会出现标准播音朗读按钮）</span></div>`;
       }
-      const btns = [];
-      if (audio.normal_url) {
-        btns.push(`<button class="primary" data-domain-key="${escapeHtml(domainKey)}" data-audio-mode="normal" data-audio-src="${escapeHtml(audio.normal_url)}" data-label="▶ 朗读全文">▶ 朗读全文</button>`);
-      }
-      if (audio.slow_url) {
-        btns.push(`<button data-domain-key="${escapeHtml(domainKey)}" data-audio-mode="slow" data-audio-src="${escapeHtml(audio.slow_url)}" data-label="🐢 慢速朗读">🐢 慢速朗读</button>`);
-      }
-      if (audio.summary_url) {
-        btns.push(`<button data-domain-key="${escapeHtml(domainKey)}" data-audio-mode="summary" data-audio-src="${escapeHtml(audio.summary_url)}" data-label="🔊 仅读总结">🔊 仅读总结</button>`);
-      }
+      const btns = [
+        `<button class="primary" data-domain-key="${escapeHtml(domainKey)}" data-audio-mode="normal" data-audio-src="${escapeHtml(singleUrl)}" data-label="▶ 朗读全文">▶ 朗读全文</button>`,
+        `<button data-domain-key="${escapeHtml(domainKey)}" data-audio-mode="slow" data-audio-src="${escapeHtml(singleUrl)}" data-label="🐢 慢速朗读">🐢 慢速朗读</button>`,
+        `<button data-domain-key="${escapeHtml(domainKey)}" data-audio-mode="summary" data-audio-src="${escapeHtml(singleUrl)}" data-label="🔊 仅读总结">🔊 仅读总结</button>`
+      ];
       return `<div class="audio-bar">${btns.join("")}<span class="audio-hint" id="audioStatus-${escapeHtml(domainKey)}"></span></div>`;
     }
 

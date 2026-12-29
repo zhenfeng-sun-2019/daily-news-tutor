@@ -4,8 +4,10 @@ Uses Microsoft Edge neural voices via `edge-tts` for zero-cost V1 prototyping
 (no extra API key required). Default voice `zh-CN-YunyangNeural` is a clear
 Mandarin news-anchor style voice. Override with env var `TTS_VOICE`.
 
-Audio files overwrite `data/audio/<domain>-*.mp3` and timing metadata overwrites
-`data/audio/<domain>-timings.json` each run so the Git repository stays compact.
+Generates **1 MP3 per domain** (`data/audio/<domain>.mp3`, reading
+`sentence + summary` at normal speed) plus `data/audio/<domain>-timings.json`.
+Slow playback (0.75x) and summary-only jump playback are handled on the client
+via `playbackRate` and word timestamps, cutting audio storage by 67%.
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ TICKS_PER_SECOND = 10_000_000
 
 
 async def _synthesize_with_timings(
-    text: str, output_path: Path, voice: str, rate: str
+    text: str, output_path: Path, voice: str, rate: str = "+0%"
 ) -> dict[str, Any]:
     import edge_tts
 
@@ -65,35 +67,23 @@ def _build_item_audio(
         return {
             "status": "skipped_empty",
             "voice": None,
-            "normal_url": None,
-            "slow_url": None,
-            "summary_url": None,
+            "audio_url": None,
             "timings_url": None,
             "f0_curve_url": None,
         }
 
     full_text = f"{sentence}\n\n{summary}" if (sentence and summary) else (sentence or summary)
-    normal_rel = f"audio/{prefix}-normal.mp3"
-    slow_rel = f"audio/{prefix}-slow.mp3"
-    summary_rel = f"audio/{prefix}-summary.mp3" if summary else None
+    audio_rel = f"audio/{prefix}.mp3"
     timings_rel = f"audio/{prefix}-timings.json"
 
     try:
-        normal_timing = asyncio.run(
-            _synthesize_with_timings(full_text, audio_dir / f"{prefix}-normal.mp3", voice, "+0%")
-        )
-        slow_timing = asyncio.run(
-            _synthesize_with_timings(full_text, audio_dir / f"{prefix}-slow.mp3", voice, "-25%")
+        timing = asyncio.run(
+            _synthesize_with_timings(full_text, audio_dir / f"{prefix}.mp3", voice, "+0%")
         )
         timings_payload: dict[str, Any] = {
             "voice": voice,
-            "normal": normal_timing,
-            "slow": slow_timing,
+            "normal": timing,
         }
-        if summary:
-            timings_payload["summary"] = asyncio.run(
-                _synthesize_with_timings(summary, audio_dir / f"{prefix}-summary.mp3", voice, "+0%")
-            )
 
         timings_path = audio_dir / f"{prefix}-timings.json"
         timings_path.parent.mkdir(parents=True, exist_ok=True)
@@ -104,15 +94,12 @@ def _build_item_audio(
 
         print(
             f"[info] Generated TTS audio + timings for [{prefix}] "
-            f"(normal={normal_timing['boundary']}:{len(normal_timing['events'])}, "
-            f"slow={slow_timing['boundary']}:{len(slow_timing['events'])}) using {voice}"
+            f"({timing['boundary']}:{len(timing['events'])}) using {voice}"
         )
         return {
             "status": "ready",
             "voice": voice,
-            "normal_url": normal_rel,
-            "slow_url": slow_rel,
-            "summary_url": summary_rel,
+            "audio_url": audio_rel,
             "timings_url": timings_rel,
             "f0_curve_url": None,  # Planned for Month 2 (on-device F0 comparison)
         }
@@ -122,18 +109,24 @@ def _build_item_audio(
             "status": "tts_failed",
             "voice": voice,
             "error": str(exc)[:200],
-            "normal_url": None,
-            "slow_url": None,
-            "summary_url": None,
+            "audio_url": None,
             "timings_url": None,
             "f0_curve_url": None,
         }
 
 
 def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str, Any]:
-    """Synthesize normal/slow/summary audio + timings for the top item in every domain."""
+    """Synthesize 1 MP3 + timings JSON for the top item in every domain."""
     voice = os.getenv("TTS_VOICE", DEFAULT_VOICE).strip() or DEFAULT_VOICE
     audio_dir = data_dir / "audio"
+
+    # Remove stale legacy multi-rate files if present
+    for old in audio_dir.glob("*-slow.mp3"):
+        old.unlink(missing_ok=True)
+    for old in audio_dir.glob("*-summary.mp3"):
+        old.unlink(missing_ok=True)
+    for old in audio_dir.glob("*-normal.mp3"):
+        old.unlink(missing_ok=True)
 
     domains = digest.get("domains")
     if isinstance(domains, dict):
@@ -155,9 +148,7 @@ def attach_practice_audio_stub(digest: dict[str, Any]) -> dict[str, Any]:
                     {
                         "status": "pending_tts",
                         "voice": None,
-                        "normal_url": None,
-                        "slow_url": None,
-                        "summary_url": None,
+                        "audio_url": None,
                         "timings_url": None,
                         "f0_curve_url": None,
                     },

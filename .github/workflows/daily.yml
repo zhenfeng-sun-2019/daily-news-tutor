@@ -37,13 +37,15 @@ jobs:
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4o-mini' }}
         run: python scripts/main.py
 
-      - name: Commit generated files
+      - name: Publish data snapshot (single-commit orphan branch)
         run: |
+          rm -rf /tmp/data-publish
+          mkdir -p /tmp/data-publish/data
+          cp -r data/. /tmp/data-publish/data/
+          cd /tmp/data-publish
+          git init -b data
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: update daily digest $(date -u +%F-%H%M)"
-            git pull --rebase --autostash origin main
-            git push
-          fi
+          git add -A
+          git commit -m "chore: update daily digest snapshot $(date -u +%F-%H%M)"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data:data
