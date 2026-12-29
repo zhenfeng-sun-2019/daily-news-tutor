@@ -338,6 +338,8 @@
         activeAudioBtn.textContent = activeAudioBtn.dataset.label;
         activeAudioBtn = null;
       }
+      const statusEl = document.getElementById("audioStatus");
+      if (statusEl) statusEl.textContent = "";
     }
 
     player.addEventListener("ended", stopAudio);
