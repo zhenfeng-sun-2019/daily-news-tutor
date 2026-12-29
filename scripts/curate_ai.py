@@ -1,4 +1,4 @@
-"""Filter, summarize, and generate the daily Chinese digest + 1 shadowing lesson."""
+"""Filter, summarize, and generate 1 shadowing-ready news card per domain."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
+DOMAIN_KEYS = ("tech_ai", "business", "lifestyle", "culture_sports")
+
 SYSTEM_PROMPT = """你是一位服务于中文资讯与朗读学习软件的编辑，擅长把每天繁杂的资讯整理得简单易懂。
 
 请严格遵守以下规则：
@@ -17,18 +19,17 @@ SYSTEM_PROMPT = """你是一位服务于中文资讯与朗读学习软件的编�
    - **严格剔除**任何涉及政治、外交、军事、宗教、意识形态、敏感社会争议、恶性案件、重大灾难伤亡或强烈负面情绪的新闻。
 2. **原创总结（防版权风险）**：
    - 仅提取新闻核心事实，必须用你自己的大白话重新概括，不要照搬原标题或原句。
-   - 每条新闻摘要控制在 30～55 个汉字，轻松好读、避免晦涩黑话。
-3. **每日数量配比**：
-   - `top_5_news`：综合最值得看的 5 条（若过滤后不足则尽量接近，宁缺毋滥）。
+   - 不要包含任何拼音、日语或英语注释。
+3. **每日数量配比（每个领域 1 条，全部支持跟读）**：
    - `domains`：按给定领域键（tech_ai, business, lifestyle, culture_sports），**每个领域只精选 1 条最重要、最值得读的新闻**（数组长度为 1；若该领域过滤后确无合格候选则为空数组）。
-   - `top_5_keywords`：5 个当日热词，每个配 1 句大白话解释它今天为什么被关注。
-   - `daily_practice`：挑出最值得深入了解和跟读的 1 个话题，给出：
+   - 每条入选新闻都包含完整跟读字段：
+     - `headline`：12 字以内的简洁主题标题；
      - `sentence`：1 句 **15～25 字**、自然地道的核心短句；
-     - `summary`：一段 **约 300 字（260～340 字）的纯中文总结**，把事件背景、主要内容和对普通人的影响讲清楚，语言平实流畅；**不要包含任何拼音、日语或英语注释**；
-     - `coach_tip`：1 句简短的普通话朗读/停顿提醒。
+     - `summary`：一段 **约 260～340 字的纯中文总结**，把事件背景、主要内容和对普通人的影响讲清楚，语言平实流畅；**不要包含任何拼音、日语或英语注释**；
+     - `coach_tip`：1 句具体的普通话朗读/停顿提醒（声调/停顿/轻声等）；
+     - `sources`：原样取自输入候选列表的 `name` 与 `url`，绝不可编造链接。
 4. **输出格式**：
-   - 只返回合法 JSON，不要包含 Markdown 代码块或任何多余解释。
-   - 所有 `url` 与 `source` 必须原样取自输入的候选列表，绝不可编造链接。"""
+   - 只返回合法 JSON，不要包含 Markdown 代码块或任何多余解释。"""
 
 
 def build_user_prompt(candidates_by_domain: dict[str, Any], date_str: str) -> str:
@@ -38,43 +39,24 @@ def build_user_prompt(candidates_by_domain: dict[str, Any], date_str: str) -> st
 请基于以下白名单 RSS 候选新闻（标题+短摘要），输出严格符合以下结构的 JSON：
 
 {{
-  "top_5_news": [
-    {{
-      "domain": "tech_ai",
-      "headline": "12字以内的简洁标题",
-      "digest": "30～55字原创大白话总结",
-      "sources": [{{"name": "媒体名", "url": "原始链接"}}]
-    }}
-  ],
   "domains": {{
     "tech_ai": [
       {{
-        "headline": "简洁标题",
-        "digest": "简短总结",
+        "id": "{date_str}-tech_ai-01",
+        "headline": "12字以内的简洁主题标题",
+        "sentence": "15～25字原创汉语新闻核心短句",
+        "summary": "约300字的纯中文总结（不含拼音、日语或英语注释），把这件事的来龙去脉和对日常生活的意义讲清楚。",
+        "coach_tip": "1句具体的普通话朗读提醒（声调/停顿/轻声等）",
         "sources": [{{"name": "媒体名", "url": "原始链接"}}]
       }}
     ],
     "business": [],
     "lifestyle": [],
     "culture_sports": []
-  }},
-  "top_5_keywords": [
-    {{
-      "keyword": "热词",
-      "why": "1句大白话解释今天为什么火"
-    }}
-  ],
-  "daily_practice": {{
-    "id": "{date_str}-zh-01",
-    "lang": "zh",
-    "domain": "business",
-    "title": "极短主题标题",
-    "sentence": "15～25字原创汉语新闻核心短句",
-    "summary": "约300字的纯中文总结（不含拼音、日语或英语注释），把这件事的来龙去脉和对日常生活的意义讲清楚。",
-    "coach_tip": "1句具体的普通话朗读提醒（声调/停顿/轻声等）",
-    "sources": [{{"name": "媒体名", "url": "原始链接"}}]
   }}
 }}
+
+注意：请为 tech_ai、business、lifestyle、culture_sports 四个领域各挑选 1 条最重要、适合朗读的新闻，结构均与上面 tech_ai 相同。
 
 候选新闻如下：
 {payload}
@@ -163,51 +145,36 @@ def call_openai(user_prompt: str) -> str:
 
 
 def build_mock_digest(candidates_by_domain: dict[str, Any], date_str: str) -> dict[str, Any]:
-    """Build a deterministic sample digest without calling an LLM API."""
+    """Build a deterministic sample digest (1 practice item per domain) without LLM."""
     domains_out: dict[str, list[dict[str, Any]]] = {}
-    top_5: list[dict[str, Any]] = []
 
-    for domain_key, bucket in candidates_by_domain.items():
-        picks = []
-        for entry in bucket.get("candidates", [])[:3]:
-            item = {
-                "headline": entry["title"][:24],
-                "digest": entry["summary"][:55] or "（mock 模式：尚未调用 LLM 生成摘要）",
+    for domain_key in DOMAIN_KEYS:
+        bucket = candidates_by_domain.get(domain_key) or {}
+        entries = bucket.get("candidates", [])
+        if not entries:
+            domains_out[domain_key] = []
+            continue
+        entry = entries[0]
+        domains_out[domain_key] = [
+            {
+                "id": f"{date_str}-{domain_key}-01",
+                "headline": entry["title"][:12],
+                "sentence": entry["title"][:25],
+                "summary": (
+                    entry["summary"]
+                    or "（mock 模式：尚未调用 LLM 生成约 300 字纯中文总结。）"
+                ),
+                "coach_tip": "朗读时语速平稳，逗号处自然停顿半拍，注意关键字吐字清晰。",
                 "sources": [{"name": entry["source"], "url": entry["url"]}],
             }
-            picks.append(item)
-            if len(top_5) < 5:
-                top_5.append({"domain": domain_key, **item})
-        domains_out[domain_key] = picks
-
-    practice: dict[str, Any] = {
-        "id": f"{date_str}-zh-01",
-        "lang": "zh",
-        "domain": "business",
-        "title": "日常跟读示例",
-        "sentence": "越来越多的手机开始支持离线语音识别功能。",
-        "summary": (
-            "随着智能手机芯片算力不断提升，越来越多的日常语音功能不再必须依赖云端服务器。"
-            "离线语音识别最大的好处有两个：一是响应更快，哪怕在地铁、飞机或信号不佳的地方也能顺畅使用；"
-            "二是隐私更安心，用户的录音可以直接在本地设备完成处理，不需要上传到外部服务器。"
-            "对于经常用手机做语音输入、会议记录或口语练习的人来说，这类技术正在变得越来越实用。"
-            "未来随着端侧小模型持续进化，手机本地不仅能听懂文字，还可以完成更细腻的语音分析、翻译和日常助手任务。"
-        ),
-        "coach_tip": "朗读时语速平稳，逗号处自然停顿半拍，注意“离线”“功能”吐字清晰。",
-        "sources": top_5[0]["sources"] if top_5 else [],
-    }
+        ]
 
     return {
         "date": date_str,
-        "version": 1,
+        "version": 2,
         "mode": "mock",
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "top_5_news": top_5,
         "domains": domains_out,
-        "top_5_keywords": [
-            {"keyword": "离线识别", "why": "（mock）隐私保护趋势带动本地语音需求。"},
-        ],
-        "daily_practice": practice,
     }
 
 
@@ -233,7 +200,7 @@ def curate_daily_digest(
 
     return {
         "date": date_str,
-        "version": 1,
+        "version": 2,
         "mode": provider,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         **data,

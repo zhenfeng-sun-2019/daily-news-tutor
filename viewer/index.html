@@ -123,9 +123,6 @@
     }
 
     /* Swipeable single-card deck */
-    .deck-wrap {
-      position: relative;
-    }
     .deck {
       display: flex;
       overflow-x: auto;
@@ -144,14 +141,11 @@
     }
     .card {
       background: var(--card);
-      border: 1px solid var(--border);
+      border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+      background-image: linear-gradient(180deg, var(--accent-soft) 0%, var(--card) 130px);
       border-radius: 16px;
       padding: 22px 20px;
-      min-height: 280px;
-    }
-    .practice-card {
-      border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--card) 130px);
+      min-height: 290px;
     }
     .badge {
       display: inline-block;
@@ -169,13 +163,7 @@
       margin: 14px 0 10px;
       line-height: 1.5;
     }
-    .domain-headline {
-      font-size: 21px;
-      font-weight: 700;
-      margin: 14px 0 12px;
-      line-height: 1.45;
-    }
-    .practice-summary, .domain-digest {
+    .practice-summary {
       font-size: 15.5px;
       line-height: 1.85;
       color: var(--text);
@@ -390,10 +378,11 @@
     const player = document.getElementById("player");
 
     let activeAudioBtn = null;
-    let currentPractice = { sentence: "", summary: "", timingsUrl: null };
-    let cachedTimings = null;
+    let activeDomainKey = null;
     let activeRafId = null;
     let activeTokenEl = null;
+    let domainItemsMap = {};
+    let timingsCache = {};
     let slidesCount = 0;
     let currentSlideIdx = 0;
 
@@ -420,7 +409,7 @@
         .join(" &nbsp; ");
     }
 
-    function clearTextHighlight() {
+    function clearTextHighlight(domainKey) {
       if (activeRafId !== null) {
         cancelAnimationFrame(activeRafId);
         activeRafId = null;
@@ -429,40 +418,44 @@
         activeTokenEl.classList.remove("active");
         activeTokenEl = null;
       }
-      const sentenceEl = document.getElementById("practiceSentence");
-      const summaryEl = document.getElementById("practiceSummary");
-      if (sentenceEl && currentPractice.sentence) {
-        sentenceEl.textContent = currentPractice.sentence;
-      }
-      if (summaryEl && currentPractice.summary) {
-        summaryEl.textContent = currentPractice.summary;
-      }
+      if (!domainKey || !domainItemsMap[domainKey]) return;
+      const item = domainItemsMap[domainKey];
+      const sentenceEl = document.getElementById(`sentence-${domainKey}`);
+      const summaryEl = document.getElementById(`summary-${domainKey}`);
+      if (sentenceEl) sentenceEl.textContent = item.sentence;
+      if (summaryEl && item.summary) summaryEl.textContent = item.summary;
     }
 
     function stopAudio() {
       player.pause();
       player.currentTime = 0;
+      const prevKey = activeDomainKey;
       if (activeAudioBtn) {
         activeAudioBtn.classList.remove("playing");
         activeAudioBtn.textContent = activeAudioBtn.dataset.label;
         activeAudioBtn = null;
       }
-      clearTextHighlight();
-      const statusEl = document.getElementById("audioStatus");
-      if (statusEl) statusEl.textContent = "";
+      activeDomainKey = null;
+      clearTextHighlight(prevKey);
+      if (prevKey) {
+        const statusEl = document.getElementById(`audioStatus-${prevKey}`);
+        if (statusEl) statusEl.textContent = "";
+      }
     }
 
     player.addEventListener("ended", stopAudio);
 
-    async function ensureTimingsLoaded() {
-      if (cachedTimings) return cachedTimings;
-      const url = currentPractice.timingsUrl;
+    async function ensureTimingsLoaded(domainKey) {
+      if (timingsCache[domainKey]) return timingsCache[domainKey];
+      const item = domainItemsMap[domainKey];
+      const url = item && item.timingsUrl;
       if (!url) return null;
       try {
         const res = await fetch(buildUrl(url));
         if (!res.ok) return null;
-        cachedTimings = await res.json();
-        return cachedTimings;
+        const json = await res.json();
+        timingsCache[domainKey] = json;
+        return json;
       } catch {
         return null;
       }
@@ -490,19 +483,20 @@
       return { html, nextIdx: idx };
     }
 
-    function applyTokenHighlight(events, mode) {
-      const sentenceEl = document.getElementById("practiceSentence");
-      const summaryEl = document.getElementById("practiceSummary");
-      if (!Array.isArray(events) || !events.length) return false;
+    function applyTokenHighlight(domainKey, events, mode) {
+      const item = domainItemsMap[domainKey];
+      if (!item || !Array.isArray(events) || !events.length) return false;
+      const sentenceEl = document.getElementById(`sentence-${domainKey}`);
+      const summaryEl = document.getElementById(`summary-${domainKey}`);
 
       let nextIdx = 0;
-      if (mode !== "summary" && sentenceEl && currentPractice.sentence) {
-        const res = annotateText(currentPractice.sentence, events, nextIdx);
+      if (mode !== "summary" && sentenceEl && item.sentence) {
+        const res = annotateText(item.sentence, events, nextIdx);
         sentenceEl.innerHTML = res.html;
         nextIdx = res.nextIdx;
       }
-      if (summaryEl && currentPractice.summary) {
-        const res = annotateText(currentPractice.summary, events, nextIdx);
+      if (summaryEl && item.summary) {
+        const res = annotateText(item.summary, events, nextIdx);
         summaryEl.innerHTML = res.html;
       }
       return true;
@@ -524,12 +518,14 @@
       return ans;
     }
 
-    function startSyncLoop(events) {
+    function startSyncLoop(domainKey, events) {
+      const scopeEl = document.getElementById(`card-${domainKey}`);
+      if (!scopeEl) return;
       const tick = () => {
-        if (!activeAudioBtn || player.ended) return;
+        if (!activeAudioBtn || activeDomainKey !== domainKey || player.ended) return;
         const idx = findActiveEventIdx(events, player.currentTime);
         if (idx >= 0) {
-          const el = app.querySelector(`[data-tok-idx="${idx}"]`);
+          const el = scopeEl.querySelector(`[data-tok-idx="${idx}"]`);
           if (el && el !== activeTokenEl) {
             if (activeTokenEl) activeTokenEl.classList.remove("active");
             el.classList.add("active");
@@ -549,24 +545,27 @@
           stopAudio();
           if (isSame) return;
 
+          const domainKey = btn.dataset.domainKey;
           const relPath = btn.dataset.audioSrc;
           const mode = btn.dataset.audioMode;
-          const statusEl = document.getElementById("audioStatus");
+          const statusEl = document.getElementById(`audioStatus-${domainKey}`);
+
           player.src = buildUrl(relPath);
           btn.classList.add("playing");
           btn.textContent = "⏹ 停止";
           activeAudioBtn = btn;
+          activeDomainKey = domainKey;
           if (statusEl) statusEl.textContent = "正在播放…";
 
-          const timings = await ensureTimingsLoaded();
+          const timings = await ensureTimingsLoaded(domainKey);
           if (activeAudioBtn !== btn) return;
           const trackEvents = timings && timings[mode] && Array.isArray(timings[mode].events)
             ? timings[mode].events
             : [];
-          const hasSync = trackEvents.length > 0 && applyTokenHighlight(trackEvents, mode);
+          const hasSync = trackEvents.length > 0 && applyTokenHighlight(domainKey, trackEvents, mode);
 
           player.play().then(() => {
-            if (hasSync && activeAudioBtn === btn) startSyncLoop(trackEvents);
+            if (hasSync && activeAudioBtn === btn) startSyncLoop(domainKey, trackEvents);
           }).catch(err => {
             stopAudio();
             if (statusEl) {
@@ -577,24 +576,25 @@
       });
     }
 
-    function renderAudioBar(audio) {
+    function renderAudioBar(domainKey, audio) {
       if (!audio || audio.status !== "ready") {
-        return `<div class="audio-bar"><span class="audio-hint">（推送并重跑一次 GitHub Actions 后，这里会出现标准播音朗读按钮）</span></div>`;
+        return `<div class="audio-bar"><span class="audio-hint">（推送并重跑一次 GitHub Actions 后，此领域会出现标准播音朗读按钮）</span></div>`;
       }
       const btns = [];
       if (audio.normal_url) {
-        btns.push(`<button class="primary" data-audio-mode="normal" data-audio-src="${escapeHtml(audio.normal_url)}" data-label="▶ 朗读全文">▶ 朗读全文</button>`);
+        btns.push(`<button class="primary" data-domain-key="${escapeHtml(domainKey)}" data-audio-mode="normal" data-audio-src="${escapeHtml(audio.normal_url)}" data-label="▶ 朗读全文">▶ 朗读全文</button>`);
       }
       if (audio.slow_url) {
-        btns.push(`<button data-audio-mode="slow" data-audio-src="${escapeHtml(audio.slow_url)}" data-label="🐢 慢速朗读">🐢 慢速朗读</button>`);
+        btns.push(`<button data-domain-key="${escapeHtml(domainKey)}" data-audio-mode="slow" data-audio-src="${escapeHtml(audio.slow_url)}" data-label="🐢 慢速朗读">🐢 慢速朗读</button>`);
       }
       if (audio.summary_url) {
-        btns.push(`<button data-audio-mode="summary" data-audio-src="${escapeHtml(audio.summary_url)}" data-label="🔊 仅读总结">🔊 仅读总结</button>`);
+        btns.push(`<button data-domain-key="${escapeHtml(domainKey)}" data-audio-mode="summary" data-audio-src="${escapeHtml(audio.summary_url)}" data-label="🔊 仅读总结">🔊 仅读总结</button>`);
       }
-      return `<div class="audio-bar">${btns.join("")}<span class="audio-hint" id="audioStatus"></span></div>`;
+      return `<div class="audio-bar">${btns.join("")}<span class="audio-hint" id="audioStatus-${escapeHtml(domainKey)}"></span></div>`;
     }
 
     function updateActiveSlideUI(idx) {
+      if (idx !== currentSlideIdx) stopAudio();
       currentSlideIdx = idx;
       app.querySelectorAll(".tab-btn").forEach((el, i) => {
         el.classList.toggle("active", i === idx);
@@ -657,66 +657,60 @@
       stopAudio();
       metaLine.textContent = `${data.date || ""} · 模式：${data.mode || "-"} · 来源：${sourceSelect.value === "github" ? "GitHub 远端" : "本地文件"}`;
 
-      const p = data.daily_practice || {};
-      currentPractice = {
-        sentence: (p.sentence || "").trim(),
-        summary: (p.summary || "").trim(),
-        timingsUrl: (p.audio && p.audio.timings_url) || null
-      };
-      cachedTimings = null;
+      domainItemsMap = {};
+      timingsCache = {};
 
       const domainsMap = data.domains || {};
-      const slides = [];
-
-      // Slide 0: Featured daily shadowing card
-      slides.push({
-        label: "今日跟读",
-        html: `
-          <div class="card practice-card">
-            <span class="badge">${escapeHtml(p.title || "每日跟读一题")}</span>
-            <div class="sentence" id="practiceSentence">${escapeHtml(p.sentence || "（待生成）")}</div>
-            ${renderAudioBar(p.audio)}
-            ${p.summary
-              ? `<p class="practice-summary" id="practiceSummary">${escapeHtml(p.summary)}</p>`
-              : `<p class="practice-summary" style="color:var(--muted)">（重新运行一次 GitHub Actions 后，这里会显示约 300 字纯中文总结）</p>`}
-            ${p.coach_tip ? `<div class="tip"><strong>发音提醒：</strong>${escapeHtml(p.coach_tip)}</div>` : ""}
-            ${renderSources(p.sources)}
-          </div>
-        `
-      });
-
-      // Slides 1..N: 1 top story per domain
       const orderedKeys = [
-        ...DOMAIN_ORDER.filter(k => k in domainsMap || k === "tech_ai"),
+        ...DOMAIN_ORDER.filter(k => k in domainsMap || DOMAIN_ORDER.includes(k)),
         ...Object.keys(domainsMap).filter(k => !DOMAIN_ORDER.includes(k))
       ];
-      orderedKeys.forEach(key => {
+      const uniqueKeys = [...new Set(orderedKeys)];
+
+      const slides = uniqueKeys.map(key => {
         const list = Array.isArray(domainsMap[key]) ? domainsMap[key] : [];
-        const topItem = list[0];
+        const item = list[0];
         const label = DOMAIN_LABELS[key] || key;
-        if (!topItem) {
-          slides.push({
+
+        if (!item) {
+          return {
             label,
             html: `
-              <div class="card">
+              <div class="card" id="card-${escapeHtml(key)}">
                 <span class="badge">${escapeHtml(label)}</span>
                 <div class="status">今日暂无该领域入选新闻（推送并重跑一次 Actions 后刷新）。</div>
               </div>
             `
-          });
-          return;
+          };
         }
-        slides.push({
+
+        const sentence = (item.sentence || item.headline || "").trim();
+        const summary = (item.summary || item.digest || "").trim();
+        domainItemsMap[key] = {
+          sentence,
+          summary,
+          timingsUrl: (item.audio && item.audio.timings_url) || null
+        };
+
+        const badgeText = item.headline && item.headline !== sentence
+          ? `${label} · ${item.headline}`
+          : label;
+
+        return {
           label,
           html: `
-            <div class="card">
-              <span class="badge">${escapeHtml(label)} · 今日精选 1 条</span>
-              <div class="domain-headline">${escapeHtml(topItem.headline)}</div>
-              <p class="domain-digest">${escapeHtml(topItem.digest)}</p>
-              ${renderSources(topItem.sources)}
+            <div class="card" id="card-${escapeHtml(key)}">
+              <span class="badge">${escapeHtml(badgeText)}</span>
+              <div class="sentence" id="sentence-${escapeHtml(key)}">${escapeHtml(sentence)}</div>
+              ${renderAudioBar(key, item.audio)}
+              ${summary
+                ? `<p class="practice-summary" id="summary-${escapeHtml(key)}">${escapeHtml(summary)}</p>`
+                : ""}
+              ${item.coach_tip ? `<div class="tip"><strong>发音提醒：</strong>${escapeHtml(item.coach_tip)}</div>` : ""}
+              ${renderSources(item.sources)}
             </div>
           `
-        });
+        };
       });
 
       slidesCount = slides.length;
@@ -728,17 +722,17 @@
         </nav>
 
         <div class="deck-wrap">
-          <div class="deck" id="deck">
+          <div class="deck" id="deck" style="width:100%">
             ${slides.map(s => `<section class="slide">${s.html}</section>`).join("")}
           </div>
         </div>
 
         <div class="deck-nav">
-          <button class="nav-btn" id="prevSlideBtn" disabled>‹ 上一条</button>
+          <button class="nav-btn" id="prevSlideBtn" disabled>‹ 上一个领域</button>
           <div class="dots">
-            ${slides.map((_, i) => `<button class="dot${i === 0 ? " active" : ""}" data-slide-idx="${i}" aria-label="切换到第 ${i + 1} 张"></button>`).join("")}
+            ${slides.map((_, i) => `<button class="dot${i === 0 ? " active" : ""}" data-slide-idx="${i}" aria-label="切换到第 ${i + 1} 个领域"></button>`).join("")}
           </div>
-          <button class="nav-btn" id="nextSlideBtn"${slides.length <= 1 ? " disabled" : ""}>下一条 ›</button>
+          <button class="nav-btn" id="nextSlideBtn"${slides.length <= 1 ? " disabled" : ""}>下一个领域 ›</button>
         </div>
         <div class="swipe-hint">左右滑动卡片、点击标签或按 ← → 键切换领域</div>
       `;

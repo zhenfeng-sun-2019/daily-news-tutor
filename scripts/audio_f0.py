@@ -1,11 +1,11 @@
-"""Generate standard news-anchor TTS audio and word timestamps for daily_practice.
+"""Generate standard news-anchor TTS audio and word timestamps for each domain card.
 
 Uses Microsoft Edge neural voices via `edge-tts` for zero-cost V1 prototyping
 (no extra API key required). Default voice `zh-CN-YunyangNeural` is a clear
 Mandarin news-anchor style voice. Override with env var `TTS_VOICE`.
 
-Audio files overwrite `data/audio/latest-*.mp3` and timing metadata overwrites
-`data/audio/latest-timings.json` each run so the Git repository stays compact.
+Audio files overwrite `data/audio/<domain>-*.mp3` and timing metadata overwrites
+`data/audio/<domain>-timings.json` each run so the Git repository stays compact.
 """
 
 from __future__ import annotations
@@ -56,18 +56,13 @@ async def _synthesize_with_timings(
     return {"boundary": "SentenceBoundary", "events": sentence_events}
 
 
-def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str, Any]:
-    """Synthesize normal/slow audio for `sentence + summary`, plus summary-only,
-    along with word/sentence boundary timestamps for synced text highlighting.
-    """
-    practice = digest.get("daily_practice")
-    if not isinstance(practice, dict):
-        return digest
-
-    sentence = (practice.get("sentence") or "").strip()
-    summary = (practice.get("summary") or "").strip()
+def _build_item_audio(
+    item: dict[str, Any], prefix: str, audio_dir: Path, voice: str
+) -> dict[str, Any]:
+    sentence = (item.get("sentence") or item.get("headline") or "").strip()
+    summary = (item.get("summary") or item.get("digest") or "").strip()
     if not sentence and not summary:
-        practice["audio"] = {
+        return {
             "status": "skipped_empty",
             "voice": None,
             "normal_url": None,
@@ -76,23 +71,19 @@ def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str,
             "timings_url": None,
             "f0_curve_url": None,
         }
-        return digest
 
     full_text = f"{sentence}\n\n{summary}" if (sentence and summary) else (sentence or summary)
-    voice = os.getenv("TTS_VOICE", DEFAULT_VOICE).strip() or DEFAULT_VOICE
-    audio_dir = data_dir / "audio"
-
-    normal_rel = "audio/latest-normal.mp3"
-    slow_rel = "audio/latest-slow.mp3"
-    summary_rel = "audio/latest-summary.mp3" if summary else None
-    timings_rel = "audio/latest-timings.json"
+    normal_rel = f"audio/{prefix}-normal.mp3"
+    slow_rel = f"audio/{prefix}-slow.mp3"
+    summary_rel = f"audio/{prefix}-summary.mp3" if summary else None
+    timings_rel = f"audio/{prefix}-timings.json"
 
     try:
         normal_timing = asyncio.run(
-            _synthesize_with_timings(full_text, audio_dir / "latest-normal.mp3", voice, "+0%")
+            _synthesize_with_timings(full_text, audio_dir / f"{prefix}-normal.mp3", voice, "+0%")
         )
         slow_timing = asyncio.run(
-            _synthesize_with_timings(full_text, audio_dir / "latest-slow.mp3", voice, "-25%")
+            _synthesize_with_timings(full_text, audio_dir / f"{prefix}-slow.mp3", voice, "-25%")
         )
         timings_payload: dict[str, Any] = {
             "voice": voice,
@@ -101,17 +92,22 @@ def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str,
         }
         if summary:
             timings_payload["summary"] = asyncio.run(
-                _synthesize_with_timings(summary, audio_dir / "latest-summary.mp3", voice, "+0%")
+                _synthesize_with_timings(summary, audio_dir / f"{prefix}-summary.mp3", voice, "+0%")
             )
 
-        timings_path = audio_dir / "latest-timings.json"
+        timings_path = audio_dir / f"{prefix}-timings.json"
         timings_path.parent.mkdir(parents=True, exist_ok=True)
         timings_path.write_text(
             json.dumps(timings_payload, ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8",
         )
 
-        practice["audio"] = {
+        print(
+            f"[info] Generated TTS audio + timings for [{prefix}] "
+            f"(normal={normal_timing['boundary']}:{len(normal_timing['events'])}, "
+            f"slow={slow_timing['boundary']}:{len(slow_timing['events'])}) using {voice}"
+        )
+        return {
             "status": "ready",
             "voice": voice,
             "normal_url": normal_rel,
@@ -120,15 +116,9 @@ def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str,
             "timings_url": timings_rel,
             "f0_curve_url": None,  # Planned for Month 2 (on-device F0 comparison)
         }
-        print(
-            "[info] Generated TTS audio + timings "
-            f"(normal={normal_timing['boundary']}:{len(normal_timing['events'])}, "
-            f"slow={slow_timing['boundary']}:{len(slow_timing['events'])}) "
-            f"using {voice} in {audio_dir}"
-        )
     except Exception as exc:
-        print(f"[warn] TTS generation failed ({exc}); continuing without audio.")
-        practice["audio"] = {
+        print(f"[warn] TTS generation failed for [{prefix}] ({exc}); continuing without audio.")
+        return {
             "status": "tts_failed",
             "voice": voice,
             "error": str(exc)[:200],
@@ -139,20 +129,37 @@ def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str,
             "f0_curve_url": None,
         }
 
+
+def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    """Synthesize normal/slow/summary audio + timings for the top item in every domain."""
+    voice = os.getenv("TTS_VOICE", DEFAULT_VOICE).strip() or DEFAULT_VOICE
+    audio_dir = data_dir / "audio"
+
+    domains = digest.get("domains")
+    if isinstance(domains, dict):
+        for domain_key, items in domains.items():
+            if isinstance(items, list) and items and isinstance(items[0], dict):
+                items[0]["audio"] = _build_item_audio(items[0], str(domain_key), audio_dir, voice)
+
     return digest
 
 
 def attach_practice_audio_stub(digest: dict[str, Any]) -> dict[str, Any]:
     """Keep stub helper for --mock mode (no network TTS call)."""
-    practice = digest.get("daily_practice")
-    if isinstance(practice, dict) and "audio" not in practice:
-        practice["audio"] = {
-            "status": "pending_tts",
-            "voice": None,
-            "normal_url": None,
-            "slow_url": None,
-            "summary_url": None,
-            "timings_url": None,
-            "f0_curve_url": None,
-        }
+    domains = digest.get("domains")
+    if isinstance(domains, dict):
+        for items in domains.values():
+            if isinstance(items, list) and items and isinstance(items[0], dict):
+                items[0].setdefault(
+                    "audio",
+                    {
+                        "status": "pending_tts",
+                        "voice": None,
+                        "normal_url": None,
+                        "slow_url": None,
+                        "summary_url": None,
+                        "timings_url": None,
+                        "f0_curve_url": None,
+                    },
+                )
     return digest
