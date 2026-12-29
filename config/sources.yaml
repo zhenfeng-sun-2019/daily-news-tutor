@@ -1,0 +1,41 @@
+# 白名单中文垂直 RSS 源（不含时政、军事、硬新闻频道）
+# 原则：只读取标题和简短摘要，由 LLM 综合总结并附上原链接。
+# 使用前请将下面的 url 占位符替换为你确认可访问的 RSS 地址。
+
+meta:
+  language: "zh-CN"
+  max_items_per_feed: 12
+  max_summary_chars: 280
+
+domains:
+  tech_ai:
+    label: "科技AI"
+    feeds:
+      - name: "少数派"
+        url: "REPLACE_WITH_SSPAI_RSS_URL"
+      - name: "IT之家"
+        url: "REPLACE_WITH_ITHOME_RSS_URL"
+      - name: "爱范儿"
+        url: "REPLACE_WITH_IFANR_RSS_URL"
+      - name: "36氪"
+        url: "REPLACE_WITH_36KR_RSS_URL"
+
+  business:
+    label: "财经商业"
+    feeds:
+      - name: "商业消费RSS"
+        url: "REPLACE_WITH_BUSINESS_RSS_URL"
+      - name: "36氪-快讯"
+        url: "REPLACE_WITH_36KR_NEWSFLASH_RSS_URL"
+
+  lifestyle:
+    label: "社会生活"
+    feeds:
+      - name: "社会生活RSS"
+        url: "REPLACE_WITH_LIFESTYLE_RSS_URL"
+
+  culture_sports:
+    label: "文化体育"
+    feeds:
+      - name: "文化体育RSS"
+        url: "REPLACE_WITH_CULTURE_SPORTS_RSS_URL"

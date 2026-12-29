@@ -1,0 +1,59 @@
+"""Entry point for daily-news-tutor V1 content pipeline."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from audio_f0 import attach_practice_audio_stub
+from curate_ai import curate_daily_digest
+from fetch_rss import fetch_all_candidates
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+CONFIG_PATH = ROOT_DIR / "config" / "sources.yaml"
+DATA_DIR = ROOT_DIR / "data"
+ARCHIVE_DIR = DATA_DIR / "archive"
+
+
+def write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+
+
+def validate_digest(digest: dict) -> None:
+    required_keys = ["date", "top_5_news", "domains", "top_5_keywords", "daily_practice"]
+    missing = [key for key in required_keys if key not in digest]
+    if missing:
+        raise ValueError(f"Generated digest is missing required keys: {missing}")
+
+
+def main() -> None:
+    load_dotenv(ROOT_DIR / ".env")
+
+    parser = argparse.ArgumentParser(description="Generate daily Chinese news digest + 1 shadowing lesson.")
+    parser.add_argument("--date", default=datetime.now(timezone.utc).strftime("%Y-%m-%d"), help="UTC date (YYYY-MM-DD)")
+    parser.add_argument("--mock", action="store_true", help="Skip LLM API call and generate a mock digest from live RSS.")
+    args = parser.parse_args()
+
+    print(f"[info] Starting pipeline for {args.date} (mock={args.mock})")
+    candidates = fetch_all_candidates(CONFIG_PATH)
+    digest = curate_daily_digest(candidates, date_str=args.date, mock=args.mock)
+    digest = attach_practice_audio_stub(digest)
+    validate_digest(digest)
+
+    latest_path = DATA_DIR / "latest.json"
+    archive_path = ARCHIVE_DIR / f"{args.date}.json"
+    write_json(latest_path, digest)
+    write_json(archive_path, digest)
+
+    print(f"[info] Saved {latest_path}")
+    print(f"[info] Saved {archive_path}")
+
+
+if __name__ == "__main__":
+    main()
