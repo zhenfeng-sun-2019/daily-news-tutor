@@ -677,13 +677,38 @@
       if (nextBtn) nextBtn.disabled = idx >= slidesCount - 1;
     }
 
+    let isProgrammaticScroll = false;
+    let programmaticScrollTimer = null;
+
+    function getNearestSlideIdx(deck) {
+      const currentLeft = deck.scrollLeft;
+      const deckOffset = deck.offsetLeft;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < deck.children.length; i++) {
+        const targetLeft = deck.children[i].offsetLeft - deckOffset;
+        const dist = Math.abs(targetLeft - currentLeft);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
     function goToSlide(idx) {
       const deck = document.getElementById("deck");
       if (!deck) return;
       const clamped = Math.max(0, Math.min(slidesCount - 1, idx));
       const target = deck.children[clamped];
       if (target) {
-        deck.scrollTo({ left: target.offsetLeft, behavior: "smooth" });
+        isProgrammaticScroll = true;
+        if (programmaticScrollTimer) clearTimeout(programmaticScrollTimer);
+        programmaticScrollTimer = setTimeout(() => {
+          isProgrammaticScroll = false;
+        }, 550);
+        const targetLeft = target.offsetLeft - deck.offsetLeft;
+        deck.scrollTo({ left: targetLeft, behavior: "smooth" });
         updateActiveSlideUI(clamped);
       }
     }
@@ -705,14 +730,15 @@
 
       let scrollTimer = null;
       deck.addEventListener("scroll", () => {
+        if (isProgrammaticScroll) return;
         if (scrollTimer) clearTimeout(scrollTimer);
         scrollTimer = setTimeout(() => {
-          const width = deck.clientWidth || 1;
-          const idx = Math.round(deck.scrollLeft / (width + 16));
+          if (isProgrammaticScroll) return;
+          const idx = getNearestSlideIdx(deck);
           if (idx >= 0 && idx < slidesCount && idx !== currentSlideIdx) {
             updateActiveSlideUI(idx);
           }
-        }, 60);
+        }, 100);
       });
     }
 
