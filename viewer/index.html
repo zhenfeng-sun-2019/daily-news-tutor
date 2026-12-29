@@ -182,11 +182,12 @@
       color: var(--muted);
     }
     .tok {
-      transition: background-color 0.06s linear;
+      border-radius: 4px;
+      transition: background-color 0.08s ease, box-shadow 0.08s ease;
     }
     .tok.active {
-      background: color-mix(in srgb, var(--accent) 18%, transparent);
-      box-shadow: inset 0 -2px 0 var(--accent), 1.5px 0 0 var(--accent);
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      box-shadow: inset 0 -2px 0 var(--accent), 2px 0 0 var(--accent);
     }
     .tip {
       margin-top: 14px;
@@ -461,8 +462,12 @@
       }
     }
 
-    function annotateText(text, events, startEventIdx, charEvents) {
-      let html = "";
+    const zhSegmenter = (typeof Intl !== "undefined" && Intl.Segmenter)
+      ? new Intl.Segmenter("zh-CN", { granularity: "word" })
+      : null;
+
+    function buildCharTimeline(text, events, startEventIdx) {
+      const charTimes = new Array(text.length).fill(null);
       let pos = 0;
       let idx = startEventIdx;
       while (idx < events.length) {
@@ -471,26 +476,67 @@
         if (!tok) { idx++; continue; }
         const found = text.indexOf(tok, pos);
         if (found === -1) break;
-        if (found > pos) {
-          html += escapeHtml(text.slice(pos, found));
-        }
         const chars = Array.from(tok);
         const startT = Number(ev.t || 0);
         const dur = Math.max(0.01, Number(ev.d || 0.12));
+        let offset = found;
         chars.forEach((ch, ci) => {
-          const cIdx = charEvents.length;
-          charEvents.push({
-            t: startT + (dur * ci) / chars.length,
-            text: ch
-          });
-          html += `<span class="tok" data-tok-idx="${cIdx}">${escapeHtml(ch)}</span>`;
+          const t = startT + (dur * ci) / chars.length;
+          for (let k = 0; k < ch.length; k++) {
+            if (offset + k < charTimes.length) charTimes[offset + k] = t;
+          }
+          offset += ch.length;
         });
         pos = found + tok.length;
         idx++;
       }
-      if (pos < text.length) {
-        html += escapeHtml(text.slice(pos));
+      return { charTimes, nextIdx: idx };
+    }
+
+    function annotateText(text, events, startEventIdx, wordEvents) {
+      const { charTimes, nextIdx } = buildCharTimeline(text, events, startEventIdx);
+      let html = "";
+
+      if (zhSegmenter) {
+        for (const part of zhSegmenter.segment(text)) {
+          const seg = part.segment;
+          const start = part.index;
+          if (!part.isWordLike) {
+            html += escapeHtml(seg);
+            continue;
+          }
+          let t = null;
+          for (let i = start; i < start + seg.length; i++) {
+            if (charTimes[i] !== null) { t = charTimes[i]; break; }
+          }
+          if (t === null) {
+            html += escapeHtml(seg);
+            continue;
+          }
+          const wIdx = wordEvents.length;
+          wordEvents.push({ t, text: seg });
+          html += `<span class="tok" data-tok-idx="${wIdx}">${escapeHtml(seg)}</span>`;
+        }
+        return { html, nextIdx };
       }
+
+      // Fallback when Intl.Segmenter is unavailable: use edge-tts tokens directly
+      let pos = 0;
+      let idx = startEventIdx;
+      while (idx < events.length) {
+        const ev = events[idx];
+        const tok = String(ev.text || "").trim();
+        if (!tok) { idx++; continue; }
+        const found = text.indexOf(tok, pos);
+        if (found === -1) break;
+        if (found > pos) html += escapeHtml(text.slice(pos, found));
+        const wIdx = wordEvents.length;
+        wordEvents.push({ t: Number(ev.t || 0), text: tok });
+        html += `<span class="tok" data-tok-idx="${wIdx}">${escapeHtml(tok)}</span>`;
+        pos = found + tok.length;
+        idx++;
+      }
+      if (pos < text.length) html += escapeHtml(text.slice(pos));
       return { html, nextIdx: idx };
     }
 
