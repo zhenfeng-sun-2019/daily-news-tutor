@@ -96,31 +96,47 @@ def call_gemini(user_prompt: str) -> str:
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError("Missing GEMINI_API_KEY environment variable.")
-    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    primary_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    fallback_models = [primary_model]
+    for candidate in ("gemini-3.1-flash-lite", "gemini-3.8-flash"):
+        if candidate not in fallback_models:
+            fallback_models.append(candidate)
 
     client = genai.Client(api_key=api_key)
-    backoff_seconds = [5, 15, 30]
-    for attempt in range(len(backoff_seconds) + 1):
-        try:
-            response = client.models.generate_content(
-                model=model,
-                contents=user_prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
-                    response_mime_type="application/json",
-                    temperature=0.3,
-                ),
-            )
-            return response.text or ""
-        except Exception as exc:
-            msg = str(exc)
-            is_transient = any(code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED"))
-            if is_transient and attempt < len(backoff_seconds):
-                wait = backoff_seconds[attempt]
-                print(f"[warn] Gemini transient error ({msg[:120]}); retrying in {wait}s...")
-                time.sleep(wait)
-                continue
-            raise
+    backoff_seconds = [4, 12]
+    last_exc: Exception | None = None
+
+    for model in fallback_models:
+        for attempt in range(len(backoff_seconds) + 1):
+            try:
+                if model != primary_model or attempt > 0:
+                    print(f"[info] Calling Gemini model={model} (attempt {attempt + 1})")
+                response = client.models.generate_content(
+                    model=model,
+                    contents=user_prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PROMPT,
+                        response_mime_type="application/json",
+                        temperature=0.3,
+                    ),
+                )
+                return response.text or ""
+            except Exception as exc:
+                last_exc = exc
+                msg = str(exc)
+                is_transient = any(code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED"))
+                if is_transient and attempt < len(backoff_seconds):
+                    wait = backoff_seconds[attempt]
+                    print(f"[warn] Gemini {model} transient error ({msg[:120]}); retrying in {wait}s...")
+                    time.sleep(wait)
+                    continue
+                if is_transient:
+                    print(f"[warn] Gemini {model} still unavailable; trying next fallback model...")
+                    break
+                raise
+
+    if last_exc is not None:
+        raise last_exc
     return ""
 
 
