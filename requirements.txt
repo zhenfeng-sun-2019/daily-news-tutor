@@ -5,3 +5,4 @@ google-genai>=1.0.0
 openai>=1.55.0
 pypinyin>=0.53.0
 requests>=2.32.3
+edge-tts>=6.1.12

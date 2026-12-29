@@ -9,7 +9,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from audio_f0 import attach_practice_audio_stub
+from audio_f0 import attach_practice_audio_stub, generate_practice_audio
 from curate_ai import curate_daily_digest
 from fetch_rss import fetch_all_candidates
 
@@ -55,7 +55,12 @@ def main() -> None:
     print(f"[info] Starting pipeline for {args.date} (mock={args.mock})")
     candidates = fetch_all_candidates(CONFIG_PATH)
     digest = curate_daily_digest(candidates, date_str=args.date, mock=args.mock)
-    digest = attach_practice_audio_stub(digest)
+
+    if args.mock:
+        digest = attach_practice_audio_stub(digest)
+    else:
+        digest = generate_practice_audio(digest, DATA_DIR)
+
     validate_digest(digest)
 
     latest_path = DATA_DIR / "latest.json"
