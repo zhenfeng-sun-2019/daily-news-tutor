@@ -182,12 +182,11 @@
       color: var(--muted);
     }
     .tok {
-      border-radius: 4px;
-      transition: background-color 0.08s ease, box-shadow 0.08s ease;
+      transition: background-color 0.06s linear;
     }
     .tok.active {
-      background: color-mix(in srgb, var(--accent) 22%, transparent);
-      box-shadow: inset 0 -2px 0 var(--accent), 2px 0 0 var(--accent);
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      box-shadow: inset 0 -2px 0 var(--accent), 1.5px 0 0 var(--accent);
     }
     .tip {
       margin-top: 14px;
@@ -462,19 +461,30 @@
       }
     }
 
-    function annotateText(text, events, startEventIdx) {
+    function annotateText(text, events, startEventIdx, charEvents) {
       let html = "";
       let pos = 0;
       let idx = startEventIdx;
       while (idx < events.length) {
-        const tok = String(events[idx].text || "").trim();
+        const ev = events[idx];
+        const tok = String(ev.text || "").trim();
         if (!tok) { idx++; continue; }
         const found = text.indexOf(tok, pos);
         if (found === -1) break;
         if (found > pos) {
           html += escapeHtml(text.slice(pos, found));
         }
-        html += `<span class="tok" data-tok-idx="${idx}">${escapeHtml(tok)}</span>`;
+        const chars = Array.from(tok);
+        const startT = Number(ev.t || 0);
+        const dur = Math.max(0.01, Number(ev.d || 0.12));
+        chars.forEach((ch, ci) => {
+          const cIdx = charEvents.length;
+          charEvents.push({
+            t: startT + (dur * ci) / chars.length,
+            text: ch
+          });
+          html += `<span class="tok" data-tok-idx="${cIdx}">${escapeHtml(ch)}</span>`;
+        });
         pos = found + tok.length;
         idx++;
       }
@@ -486,22 +496,25 @@
 
     function applyTokenHighlight(domainKey, events, mode) {
       const item = domainItemsMap[domainKey];
-      if (!item || !Array.isArray(events) || !events.length) return { ok: false, startSec: 0 };
+      if (!item || !Array.isArray(events) || !events.length) {
+        return { ok: false, startSec: 0, charEvents: [] };
+      }
       const sentenceEl = document.getElementById(`sentence-${domainKey}`);
       const summaryEl = document.getElementById(`summary-${domainKey}`);
+      const charEvents = [];
 
       let nextIdx = 0;
       if (sentenceEl && item.sentence) {
-        const res = annotateText(item.sentence, events, nextIdx);
+        const res = annotateText(item.sentence, events, nextIdx, mode !== "summary" ? charEvents : []);
         if (mode !== "summary") sentenceEl.innerHTML = res.html;
         nextIdx = res.nextIdx;
       }
       const summaryStartSec = (mode === "summary" && events[nextIdx]) ? Number(events[nextIdx].t || 0) : 0;
       if (summaryEl && item.summary) {
-        const res = annotateText(item.summary, events, nextIdx);
+        const res = annotateText(item.summary, events, nextIdx, charEvents);
         summaryEl.innerHTML = res.html;
       }
-      return { ok: true, startSec: summaryStartSec };
+      return { ok: charEvents.length > 0, startSec: summaryStartSec, charEvents };
     }
 
     function findActiveEventIdx(events, currentTime) {
@@ -567,7 +580,7 @@
             : [];
           const syncInfo = trackEvents.length > 0
             ? applyTokenHighlight(domainKey, trackEvents, mode)
-            : { ok: false, startSec: 0 };
+            : { ok: false, startSec: 0, charEvents: [] };
 
           if (mode === "summary" && syncInfo.startSec > 0) {
             player.addEventListener("loadedmetadata", () => {
@@ -579,7 +592,7 @@
             if (mode === "summary" && syncInfo.startSec > 0 && player.currentTime < syncInfo.startSec - 0.5) {
               player.currentTime = syncInfo.startSec;
             }
-            if (syncInfo.ok && activeAudioBtn === btn) startSyncLoop(domainKey, trackEvents);
+            if (syncInfo.ok && activeAudioBtn === btn) startSyncLoop(domainKey, syncInfo.charEvents);
           }).catch(err => {
             stopAudio();
             if (statusEl) {
