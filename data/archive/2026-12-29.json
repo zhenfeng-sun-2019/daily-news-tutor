@@ -1,0 +1,201 @@
+{
+  "date": "2026-12-29",
+  "version": 1,
+  "mode": "gemini",
+  "generated_at": "2026-12-29T03:21:39.134904+00:00",
+  "top_5_news": [
+    {
+      "domain": "business",
+      "headline": "化妆品标签新国标",
+      "digest": "我国正式出台化妆品通用标签强制性国家标准，将于两年后正式实施，为万亿规模的美妆消费市场带来全新的规范与改变。",
+      "sources": [
+        {
+          "name": "中国新闻网-财经",
+          "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756408.shtml"
+        }
+      ]
+    },
+    {
+      "domain": "lifestyle",
+      "headline": "警惕藏盐大户食物",
+      "digest": "许多食物吃起来并不觉得咸，但其实隐藏着大量的钠，很多人在日常饮食中不知不觉就摄入了过量的盐，需要多加注意。",
+      "sources": [
+        {
+          "name": "中国新闻网-生活",
+          "url": "https://www.chinanews.com.cn/life/2026/12-29/10756403.shtml"
+        }
+      ]
+    },
+    {
+      "domain": "business",
+      "headline": "物流数字化标准发布",
+      "digest": "市场监管总局新批准发布两项物流企业数字化国家标准，涵盖业务平台和数据管理要求，将有力推动行业高质量发展。",
+      "sources": [
+        {
+          "name": "中国新闻网-财经",
+          "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756462.shtml"
+        }
+      ]
+    },
+    {
+      "domain": "culture_sports",
+      "headline": "百戏迎春演出启幕",
+      "digest": "百戏迎春贺岁演出季在北京正式拉开帷幕，在接下来的两个月里，南北各地的精彩好戏将轮番上演，为市民带来丰富的文化体验。",
+      "sources": [
+        {
+          "name": "中国新闻网-文娱",
+          "url": "https://www.chinanews.com.cn/cul/2026/12-29/10756378.shtml"
+        }
+      ]
+    },
+    {
+      "domain": "culture_sports",
+      "headline": "雷挺婕夺快棋冠军",
+      "digest": "在国际棋联快棋和超快棋世锦赛上，中国选手雷挺婕凭借出色发挥，成功获得了女子快棋世界冠军，展现了极高的竞技水平。",
+      "sources": [
+        {
+          "name": "中国新闻网-体育",
+          "url": "https://www.chinanews.com.cn/ty/2026/12-29/10756363.shtml"
+        }
+      ]
+    }
+  ],
+  "domains": {
+    "tech_ai": [],
+    "business": [
+      {
+        "headline": "化妆品标签新国标出台",
+        "digest": "国家标准委发布化妆品通用标签强制性新标准，规范标签要求，助力万亿美妆市场健康发展。",
+        "sources": [
+          {
+            "name": "中国新闻网-财经",
+            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756408.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "物流数字化两项国标发布",
+        "digest": "市场监管总局批准发布物流企业数字化业务平台与数据管理国家标准，全面赋能行业升级。",
+        "sources": [
+          {
+            "name": "中国新闻网-财经",
+            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756462.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "单抗类药物联盟集采开标",
+        "digest": "全国药品联盟集中带量采购报价大会在合肥举办，涵盖治疗癌症和感染性疾病的多款单抗药物。",
+        "sources": [
+          {
+            "name": "中国新闻网-财经",
+            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756437.shtml"
+          }
+        ]
+      }
+    ],
+    "lifestyle": [
+      {
+        "headline": "警惕不咸的藏盐大户",
+        "digest": "口感不咸的食物中可能也含有大量钠，日常饮食需科学控盐，避免摄入超标。",
+        "sources": [
+          {
+            "name": "中国新闻网-生活",
+            "url": "https://www.chinanews.com.cn/life/2026/12-29/10756403.shtml"
+          }
+        ]
+      }
+    ],
+    "culture_sports": [
+      {
+        "headline": "百戏迎春贺岁演出季开幕",
+        "digest": "北京全国地方戏演出中心迎来双节文化盛宴，南北好戏轮番登场陪伴市民辞旧迎新。",
+        "sources": [
+          {
+            "name": "中国新闻网-文娱",
+            "url": "https://www.chinanews.com.cn/cul/2026/12-29/10756378.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "雷挺婕斩获快棋世锦赛冠军",
+        "digest": "在国际棋联快棋和超快棋世锦赛中，中国选手雷挺婕表现优异，夺得女子快棋世界冠军。",
+        "sources": [
+          {
+            "name": "中国新闻网-体育",
+            "url": "https://www.chinanews.com.cn/ty/2026/12-29/10756363.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "CBA常规赛山西队大胜",
+        "digest": "在CBA常规赛较量中，山西汾酒队主场大胜福建晋江文旅队，顺利收获三连胜。",
+        "sources": [
+          {
+            "name": "中国新闻网-体育",
+            "url": "https://www.chinanews.com.cn/ty/2026/12-29/10756382.shtml"
+          }
+        ]
+      }
+    ]
+  },
+  "top_5_keywords": [
+    {
+      "keyword": "化妆品标签新国标",
+      "why": "因为国家出台了美妆市场的全新强制性标准，引发了消费者和美妆行业的广泛关注。"
+    },
+    {
+      "keyword": "藏盐大户",
+      "why": "因为许多吃起来不咸的食物钠含量其实很高，提醒大家日常生活中要注意健康控盐。"
+    },
+    {
+      "keyword": "物流数字化",
+      "why": "因为两项物流数字化国家标准的正式发布，将推动整个物流行业的标准化与高质量发展。"
+    },
+    {
+      "keyword": "百戏迎春",
+      "why": "因为贺岁演出季的正式启幕为即将到来的双节增添了浓厚的传统文化氛围。"
+    },
+    {
+      "keyword": "快棋世界冠军",
+      "why": "因为中国选手雷挺婕在国际棋联世锦赛上成功夺冠，备受体育迷们的瞩目。"
+    }
+  ],
+  "daily_practice": {
+    "id": "2026-12-29-zh-01",
+    "lang": "zh",
+    "domain": "culture_sports",
+    "title": "百戏迎春",
+    "sentence": "南北好戏轮番登场，为市民开启辞旧迎新的双节文化体验。",
+    "translation_ja": "各地の優れた舞台劇が次々と登場し、市民に新年の文化体験をお届けします。",
+    "translation_en": "Wonderful shows from all over the country take turns on stage, offering citizens a rich cultural experience to welcome the New Year.",
+    "key_vocab": [
+      {
+        "word": "轮番",
+        "meaning_ja": "交代で、順に",
+        "meaning_en": "take turns",
+        "reading": "lún fān"
+      },
+      {
+        "word": "辞旧迎新",
+        "meaning_ja": "旧年を送り新年を迎える",
+        "meaning_en": "ring out the old year and ring in the new",
+        "reading": "cí jiù yíng xīn"
+      }
+    ],
+    "coach_tip": "朗读“辞旧迎新”时注意字音饱满，四个字的节奏要分明，语调保持上扬与期待感。",
+    "sources": [
+      {
+        "name": "中国新闻网-文娱",
+        "url": "https://www.chinanews.com.cn/cul/2026/12-29/10756378.shtml"
+      }
+    ],
+    "reading": "nán běi hǎo xì lún fān dēng cháng ， wèi shì mín kāi qǐ cí jiù yíng xīn de shuāng jié wén huà tǐ yàn 。",
+    "audio": {
+      "status": "pending_tts",
+      "normal_url": null,
+      "slow_url": null,
+      "f0_curve_url": null
+    }
+  }
+}
