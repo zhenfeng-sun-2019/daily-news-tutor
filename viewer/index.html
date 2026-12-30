@@ -1253,6 +1253,7 @@
     }
 
     function stopRecReplay() {
+      const prevKey = activeRecPlayKey;
       recPlayer.pause();
       recPlayer.currentTime = 0;
       if (activeRecPlayBtn) {
@@ -1261,6 +1262,7 @@
         activeRecPlayBtn = null;
       }
       activeRecPlayKey = null;
+      if (prevKey) clearTextHighlight(prevKey);
     }
 
     recPlayer.addEventListener("ended", stopRecReplay);
@@ -1471,6 +1473,74 @@
       }
     }
 
+    function applyFallbackWordHighlight(domainKey) {
+      const item = domainItemsMap[domainKey];
+      if (!item) return { ok: false, charEvents: [], refTotalSec: 1 };
+      const sentenceEl = document.getElementById(`sentence-${domainKey}`);
+      const summaryEl = document.getElementById(`summary-${domainKey}`);
+      const tokens = [];
+      const wrap = (text) => {
+        let html = "";
+        if (zhSegmenter) {
+          for (const part of zhSegmenter.segment(text)) {
+            const seg = part.segment;
+            if (!part.isWordLike) {
+              html += escapeHtml(seg);
+              continue;
+            }
+            const idx = tokens.length;
+            tokens.push({ text: seg, weight: Math.max(1, Array.from(seg).length) });
+            html += `<span class="tok" data-tok-idx="${idx}">${escapeHtml(seg)}</span>`;
+          }
+        } else {
+          for (const ch of Array.from(text)) {
+            if (/[\s\p{P}\p{S}]/u.test(ch)) {
+              html += escapeHtml(ch);
+              continue;
+            }
+            const idx = tokens.length;
+            tokens.push({ text: ch, weight: 1 });
+            html += `<span class="tok" data-tok-idx="${idx}">${escapeHtml(ch)}</span>`;
+          }
+        }
+        return html;
+      };
+      if (sentenceEl && item.sentence) sentenceEl.innerHTML = wrap(item.sentence);
+      if (summaryEl && item.summary) summaryEl.innerHTML = wrap(item.summary);
+      const totalWeight = tokens.reduce((s, tk) => s + tk.weight, 0) || 1;
+      let acc = 0;
+      const charEvents = tokens.map(tk => {
+        const t = acc / totalWeight;
+        acc += tk.weight;
+        return { t, text: tk.text };
+      });
+      return { ok: charEvents.length > 0, charEvents, refTotalSec: 1 };
+    }
+
+    function startRecSyncLoop(domainKey, events, refTotalSec, fallbackDurSec) {
+      const scopeEl = document.getElementById(`card-${domainKey}`);
+      if (!scopeEl || !events.length) return;
+      const totalRef = Math.max(0.01, Number(refTotalSec || 1));
+      const tick = () => {
+        if (activeRecPlayKey !== domainKey || recPlayer.ended) return;
+        const recDur = (Number.isFinite(recPlayer.duration) && recPlayer.duration > 0)
+          ? recPlayer.duration
+          : Math.max(0.1, Number(fallbackDurSec || 1));
+        const scaledTime = Math.min(totalRef, Math.max(0, (recPlayer.currentTime / recDur) * totalRef));
+        const idx = findActiveEventIdx(events, scaledTime);
+        if (idx >= 0) {
+          const el = scopeEl.querySelector(`[data-tok-idx="${idx}"]`);
+          if (el && el !== activeTokenEl) {
+            if (activeTokenEl) activeTokenEl.classList.remove("active");
+            el.classList.add("active");
+            activeTokenEl = el;
+          }
+        }
+        activeRafId = requestAnimationFrame(tick);
+      };
+      activeRafId = requestAnimationFrame(tick);
+    }
+
     function playRecording(domainKey, btn) {
       const rec = recordings[domainKey];
       if (!rec) return;
@@ -1485,7 +1555,31 @@
       btn.textContent = "⏹ 停止回放";
       activeRecPlayKey = domainKey;
       activeRecPlayBtn = btn;
-      recPlayer.play().catch(err => {
+
+      recPlayer.play().then(async () => {
+        if (activeRecPlayKey !== domainKey) return;
+        const timings = await ensureTimingsLoaded(domainKey);
+        if (activeRecPlayKey !== domainKey || recPlayer.ended) return;
+        const trackEvents = timings && timings.normal && Array.isArray(timings.normal.events)
+          ? timings.normal.events
+          : [];
+        let syncInfo;
+        let refTotalSec = 1;
+        if (trackEvents.length > 0) {
+          syncInfo = applyTokenHighlight(domainKey, trackEvents, "full");
+          const last = trackEvents[trackEvents.length - 1];
+          refTotalSec = Math.max(
+            0.1,
+            Number(timings.normal.duration || (Number(last.t || 0) + Number(last.d || 0.2)))
+          );
+        } else {
+          syncInfo = applyFallbackWordHighlight(domainKey);
+          refTotalSec = syncInfo.refTotalSec;
+        }
+        if (syncInfo.ok && activeRecPlayKey === domainKey && !recPlayer.ended) {
+          startRecSyncLoop(domainKey, syncInfo.charEvents, refTotalSec, rec.durationSec);
+        }
+      }).catch(err => {
         stopRecReplay();
         setRecStatus(domainKey, `回放失败（${err.message}）`, true);
       });
