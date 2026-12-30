@@ -1,0 +1,268 @@
+import AVFoundation
+import Cocoa
+import FlutterMacOS
+
+class NativeMicRecorder {
+  private let channel: FlutterMethodChannel
+  private var engine: AVAudioEngine?
+  private var pcmData = Data()
+  private var outputPath: String?
+  private var isRecording = false
+  private var lastLevelSent: TimeInterval = 0
+  private let targetSampleRate: Double = 16000
+  private let lock = NSLock()
+
+  init(channel: FlutterMethodChannel) {
+    self.channel = channel
+  }
+
+  func hasPermission(completion: @escaping (Bool) -> Void) {
+    switch AVCaptureDevice.authorizationStatus(for: .audio) {
+    case .authorized:
+      completion(true)
+    case .notDetermined:
+      AVCaptureDevice.requestAccess(for: .audio) { granted in
+        DispatchQueue.main.async { completion(granted) }
+      }
+    default:
+      completion(false)
+    }
+  }
+
+  func start(path: String, result: @escaping FlutterResult) {
+    stopInternal()
+
+    let engine = AVAudioEngine()
+    let inputNode = engine.inputNode
+    let inputFormat = inputNode.outputFormat(forBus: 0)
+
+    if inputFormat.sampleRate <= 0 || inputFormat.channelCount == 0 {
+      result(FlutterError(
+        code: "NO_INPUT",
+        message: "未检测到可用的麦克风输入设备，请检查系统声音设置。",
+        details: nil
+      ))
+      return
+    }
+
+    guard let targetFormat = AVAudioFormat(
+      commonFormat: .pcmFormatInt16,
+      sampleRate: targetSampleRate,
+      channels: 1,
+      interleaved: true
+    ) else {
+      result(FlutterError(code: "FMT_ERR", message: "无法创建 16kHz PCM 格式。", details: nil))
+      return
+    }
+
+    guard let converter = AVAudioConverter(from: inputFormat, to: targetFormat) else {
+      result(FlutterError(code: "CONV_ERR", message: "无法初始化音频重采样器。", details: nil))
+      return
+    }
+
+    lock.lock()
+    pcmData = Data()
+    outputPath = path
+    isRecording = true
+    lastLevelSent = 0
+    lock.unlock()
+
+    inputNode.installTap(onBus: 0, bufferSize: 2048, format: inputFormat) { [weak self] buffer, _ in
+      guard let self = self else { return }
+      let ratio = self.targetSampleRate / inputFormat.sampleRate
+      let outCapacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 64
+      guard let converted = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: outCapacity) else {
+        return
+      }
+
+      var inputSupplied = false
+      var convError: NSError?
+      let status = converter.convert(to: converted, error: &convError) { _, outStatus in
+        if inputSupplied {
+          outStatus.pointee = .noDataNow
+          return nil
+        }
+        inputSupplied = true
+        outStatus.pointee = .haveData
+        return buffer
+      }
+
+      if status == .error || convError != nil || converted.frameLength == 0 {
+        return
+      }
+
+      let frameCount = Int(converted.frameLength)
+      guard let int16Ptr = converted.int16ChannelData?[0] else { return }
+      let byteCount = frameCount * MemoryLayout<Int16>.size
+      let chunk = Data(bytes: int16Ptr, count: byteCount)
+
+      // Compute RMS level for live waveform
+      var sumSq: Double = 0
+      let step = max(1, frameCount / 128)
+      var counted = 0
+      var i = 0
+      while i < frameCount {
+        let s = Double(int16Ptr[i]) / 32768.0
+        sumSq += s * s
+        counted += 1
+        i += step
+      }
+      let rms = sqrt(sumSq / Double(max(1, counted)))
+      let level = min(1.0, max(0.0, rms * 5.2))
+
+      self.lock.lock()
+      if self.isRecording {
+        self.pcmData.append(chunk)
+        let now = Date().timeIntervalSince1970
+        let shouldSend = (now - self.lastLevelSent) >= 0.075
+        if shouldSend {
+          self.lastLevelSent = now
+        }
+        self.lock.unlock()
+        if shouldSend {
+          DispatchQueue.main.async {
+            self.channel.invokeMethod("onLevel", arguments: level)
+          }
+        }
+      } else {
+        self.lock.unlock()
+      }
+    }
+
+    do {
+      engine.prepare()
+      try engine.start()
+      self.engine = engine
+      result(true)
+    } catch {
+      inputNode.removeTap(onBus: 0)
+      lock.lock()
+      isRecording = false
+      lock.unlock()
+      result(FlutterError(code: "START_ERR", message: "无法启动麦克风：\(error.localizedDescription)", details: nil))
+    }
+  }
+
+  func stop(result: @escaping FlutterResult) {
+    let (data, path) = stopInternal()
+    guard let outPath = path, !data.isEmpty else {
+      result([
+        "path": path ?? "",
+        "bytes": data.count,
+        "durationSec": 0.0,
+      ])
+      return
+    }
+
+    let wavData = Self.wrapWavHeader(pcm: data, sampleRate: UInt32(targetSampleRate), channels: 1)
+    do {
+      let fileURL = URL(fileURLWithPath: outPath)
+      try FileManager.default.createDirectory(
+        at: fileURL.deletingLastPathComponent(),
+        withIntermediateDirectories: true
+      )
+      try wavData.write(to: fileURL, options: .atomic)
+      let duration = Double(data.count) / (targetSampleRate * 2.0)
+      result([
+        "path": outPath,
+        "bytes": data.count,
+        "durationSec": duration,
+      ])
+    } catch {
+      result(FlutterError(code: "WRITE_ERR", message: "写入 WAV 失败：\(error.localizedDescription)", details: nil))
+    }
+  }
+
+  @discardableResult
+  private func stopInternal() -> (Data, String?) {
+    if let eng = engine {
+      eng.inputNode.removeTap(onBus: 0)
+      eng.stop()
+      engine = nil
+    }
+    lock.lock()
+    isRecording = false
+    let captured = pcmData
+    let path = outputPath
+    pcmData = Data()
+    outputPath = nil
+    lock.unlock()
+    return (captured, path)
+  }
+
+  private static func wrapWavHeader(pcm: Data, sampleRate: UInt32, channels: UInt16) -> Data {
+    var header = Data()
+    let dataSize = UInt32(pcm.count)
+    let byteRate = sampleRate * UInt32(channels) * 2
+    let blockAlign = channels * 2
+    let bitsPerSample: UInt16 = 16
+    let chunkSize: UInt32 = 36 + dataSize
+    let subchunk1Size: UInt32 = 16
+    let audioFormat: UInt16 = 1
+
+    func appendLE<T: FixedWidthInteger>(_ val: T) {
+      var le = val.littleEndian
+      withUnsafeBytes(of: &le) { header.append(contentsOf: $0) }
+    }
+
+    header.append(contentsOf: [0x52, 0x49, 0x46, 0x46]) // RIFF
+    appendLE(chunkSize)
+    header.append(contentsOf: [0x57, 0x41, 0x56, 0x45]) // WAVE
+    header.append(contentsOf: [0x66, 0x6D, 0x74, 0x20]) // fmt 
+    appendLE(subchunk1Size)
+    appendLE(audioFormat)
+    appendLE(channels)
+    appendLE(sampleRate)
+    appendLE(byteRate)
+    appendLE(blockAlign)
+    appendLE(bitsPerSample)
+    header.append(contentsOf: [0x64, 0x61, 0x74, 0x61]) // data
+    appendLE(dataSize)
+    header.append(pcm)
+    return header
+  }
+}
+
+class MainFlutterWindow: NSWindow {
+  private var micRecorder: NativeMicRecorder?
+
+  override func awakeFromNib() {
+    let flutterViewController = FlutterViewController()
+    let windowFrame = self.frame
+    self.contentViewController = flutterViewController
+    self.setFrame(windowFrame, display: true)
+
+    RegisterGeneratedPlugins(registry: flutterViewController)
+
+    let channel = FlutterMethodChannel(
+      name: "daily_news_tutor/recorder",
+      binaryMessenger: flutterViewController.engine.binaryMessenger
+    )
+    let recorder = NativeMicRecorder(channel: channel)
+    self.micRecorder = recorder
+
+    channel.setMethodCallHandler { [weak recorder] call, result in
+      guard let recorder = recorder else {
+        result(FlutterError(code: "DEALLOC", message: "Recorder unavailable", details: nil))
+        return
+      }
+      switch call.method {
+      case "hasPermission":
+        recorder.hasPermission { granted in result(granted) }
+      case "start":
+        let args = call.arguments as? [String: Any]
+        guard let path = args?["path"] as? String, !path.isEmpty else {
+          result(FlutterError(code: "BAD_ARGS", message: "Missing path", details: nil))
+          return
+        }
+        recorder.start(path: path, result: result)
+      case "stop":
+        recorder.stop(result: result)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+
+    super.awakeFromNib()
+  }
+}

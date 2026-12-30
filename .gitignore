@@ -21,3 +21,6 @@ Daily News Tutor.app/
 # Local temporary audio/debug files
 tmp/
 *.tmp
+
+# Local downloaded ASR models (never commit large ONNX files)
+app/assets/models/

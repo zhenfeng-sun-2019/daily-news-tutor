@@ -1,0 +1,45 @@
+# ホワイトリスト日本語垂直 RSS ソース（無料・ペイウォールなし優先）
+# 方針：タイトルと短い要約のみ取得し、LLM がです・ます体のシャドーイング用要約を生成して元リンクを付与する。
+# 朝日新聞デジタル・日経新聞など有料壁中心のメディアは対象外。
+# Google ニュース（https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja）は中継 URL のため必要時のみ補助利用。
+
+meta:
+  language: "ja-JP"
+  max_items_per_feed: 12
+  max_summary_chars: 280
+  max_age_hours: 72
+
+domains:
+  tech_ai:
+    label: "テクノロジー・AI"
+    feeds:
+      - name: "ITmedia AI＋"
+        url: "https://rss.itmedia.co.jp/rss/2.0/aiplus.xml"
+      - name: "ITmedia NEWS"
+        url: "https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml"
+      - name: "Yahoo!ニュース（IT）"
+        url: "https://news.yahoo.co.jp/rss/topics/it.xml"
+
+  business:
+    label: "経済・ビジネス"
+    feeds:
+      - name: "ITmedia ビジネスオンライン"
+        url: "https://rss.itmedia.co.jp/rss/2.0/business.xml"
+      - name: "Yahoo!ニュース（経済）"
+        url: "https://news.yahoo.co.jp/rss/topics/business.xml"
+
+  lifestyle:
+    label: "社会・くらし"
+    feeds:
+      - name: "NHK ニュース"
+        url: "https://www.nhk.or.jp/rss/news/cat0.xml"
+      - name: "Yahoo!ニュース（国内）"
+        url: "https://news.yahoo.co.jp/rss/topics/domestic.xml"
+
+  culture_sports:
+    label: "文化・スポーツ"
+    feeds:
+      - name: "NHK ニュース（文化・エンタメ）"
+        url: "https://www.nhk.or.jp/rss/news/cat2.xml"
+      - name: "Yahoo!ニュース（スポーツ）"
+        url: "https://news.yahoo.co.jp/rss/topics/sports.xml"
