@@ -621,11 +621,6 @@
         <div class="meta" id="metaLine">正在加载…</div>
       </div>
       <div class="toolbar">
-        <select id="sourceSelect" title="数据来源">
-          <option value="github">GitHub 最新</option>
-          <option value="local">本地 data/</option>
-        </select>
-        <button id="refreshBtn">刷新</button>
         <button id="debugBtn" class="ghost" title="查看原始抓到的新闻清单与链接">Debug</button>
       </div>
     </header>
@@ -677,8 +672,6 @@
       culture_sports: "文化体育"
     };
 
-    const sourceSelect = document.getElementById("sourceSelect");
-    const refreshBtn = document.getElementById("refreshBtn");
     const debugBtn = document.getElementById("debugBtn");
     const drawerBackdrop = document.getElementById("drawerBackdrop");
     const closeDrawerBtn = document.getElementById("closeDrawerBtn");
@@ -727,9 +720,6 @@
 
     function buildUrl(filename) {
       const cacheBust = `?t=${Date.now()}`;
-      if (sourceSelect.value === "local") {
-        return `../data/${filename}${cacheBust}`;
-      }
       return `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/data/${filename}${cacheBust}`;
     }
 
@@ -2491,7 +2481,7 @@
     function renderDigest(data) {
       stopAudio();
       clearAllRecordings();
-      metaLine.textContent = `${data.date || ""} · 模式：${data.mode || "-"} · 来源：${sourceSelect.value === "github" ? "GitHub 远端" : "本地文件"}`;
+      metaLine.textContent = `${data.date || ""} · 模式：${data.mode || "-"}`;
 
       domainItemsMap = {};
       timingsCache = {};
@@ -2597,7 +2587,7 @@
         renderDigest(data);
       } catch (err) {
         metaLine.textContent = "读取失败";
-        app.innerHTML = `<div class="card status">无法加载数据（${escapeHtml(err.message)}）。<br/>请确认已推送最新代码，或切换“本地 data/”查看。</div>`;
+        app.innerHTML = `<div class="card status">无法加载数据（${escapeHtml(err.message)}）。<br/>请确认已推送最新代码并刷新页面。</div>`;
       }
     }
 
@@ -2639,8 +2629,6 @@
       }
     }
 
-    sourceSelect.addEventListener("change", loadDigest);
-    refreshBtn.addEventListener("click", loadDigest);
     debugBtn.addEventListener("click", () => {
       drawerBackdrop.classList.add("open");
       loadDebugRaw();
