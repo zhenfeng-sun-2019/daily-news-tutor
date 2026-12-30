@@ -601,6 +601,7 @@
     let asrScopeMap = {}; // domainKey -> "sentence" | "full"
     let asrPipelinePromise = null;
     let asrTranscriptCache = {}; // domainKey -> { blobRef, text }
+    let asrRunId = 0;
 
     function buildUrl(filename) {
       const cacheBust = `?t=${Date.now()}`;
@@ -1662,6 +1663,7 @@
           const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0");
           const { pipeline } = mod;
           return await pipeline("automatic-speech-recognition", "onnx-community/whisper-base", {
+            device: "wasm",
             dtype: "q8",
             progress_callback: onProgress
           });
@@ -1737,15 +1739,24 @@
       const rawEl = document.getElementById(`asrRaw-${domainKey}`);
       const noteEl = document.getElementById(`asrNote-${domainKey}`);
       const scopeSel = document.getElementById(`asrScope-${domainKey}`);
+      const asrBtn = document.getElementById(`recAsr-${domainKey}`);
       if (!rec || !item || !panel) return;
 
+      const myRunId = ++asrRunId;
+      let settled = false;
       panel.hidden = false;
       if (diffEl) diffEl.hidden = true;
       if (rawEl) rawEl.hidden = true;
       if (metricsEl) metricsEl.innerHTML = "";
+      if (noteEl) noteEl.textContent = "音频全程只在本机内存中处理，不会上传。";
+      if (asrBtn) {
+        asrBtn.disabled = true;
+        asrBtn.textContent = "⏳ 识别中…";
+      }
 
       try {
         await ensureTimingsLoaded(domainKey);
+        if (myRunId !== asrRunId) return;
         const sentenceEnd = getSentenceEndSec(domainKey);
         let scope = forcedScope || asrScopeMap[domainKey];
         if (!scope) {
@@ -1770,26 +1781,35 @@
           if (statusEl) statusEl.textContent = "已用本地缓存识别结果完成对比（零上传）";
           if (progressWrap) progressWrap.hidden = true;
           renderAsrDiffResult(domainKey, refText, cached.text, scope);
+          settled = true;
           return;
         }
 
-        if (statusEl) statusEl.textContent = "首次使用正在加载本地 Whisper 模型（约 80MB，之后浏览器永久缓存、离线可用）…";
+        if (statusEl) statusEl.textContent = "正在加载本地 Whisper 模型（首次约 80MB，之后浏览器缓存离线可用）…";
         if (progressWrap) progressWrap.hidden = false;
         if (progressFill) progressFill.style.width = "8%";
 
         const transcriber = await getLocalAsrPipeline((info) => {
-          if (!info) return;
+          if (settled || myRunId !== asrRunId || !info) return;
+          const fileName = info.file ? String(info.file).split("/").pop() : "模型文件";
           if (info.status === "progress" && typeof info.progress === "number") {
             const pct = Math.min(99, Math.max(5, Math.round(info.progress)));
             if (progressFill) progressFill.style.width = `${pct}%`;
-            if (statusEl) statusEl.textContent = `正在下载本地模型文件… ${pct}%`;
+            if (statusEl) {
+              statusEl.textContent = pct >= 99
+                ? `模型文件已就绪（${fileName}），正在初始化 WASM 引擎（首次约需 5–15 秒）…`
+                : `正在下载 ${fileName}… ${pct}%`;
+            }
+          } else if (info.status === "done") {
+            if (statusEl) statusEl.textContent = `已完成下载 ${fileName}，正在初始化本地推理引擎…`;
           } else if (info.status === "ready") {
             if (progressFill) progressFill.style.width = "100%";
           }
         });
 
+        if (myRunId !== asrRunId) return;
         if (progressWrap) progressWrap.hidden = true;
-        if (statusEl) statusEl.textContent = "正在本机识别你的语音（音频不上传，长段落可能需要几秒）…";
+        if (statusEl) statusEl.textContent = "正在本机识别你的语音（音频不上传，长段落约需 5–20 秒）…";
 
         const audioData = await blobTo16kMonoFloat32(rec.blob);
         const result = await transcriber(audioData, {
@@ -1798,18 +1818,28 @@
           chunk_length_s: 30,
           stride_length_s: 5
         });
+        if (myRunId !== asrRunId) return;
+
         const hypText = result && result.text ? String(result.text) : "";
         asrTranscriptCache[domainKey] = { blobRef: rec.blob, text: hypText };
 
         if (statusEl) statusEl.textContent = "识别完成（全程本机运行，未上传音频）";
         renderAsrDiffResult(domainKey, refText, hypText, scope);
+        settled = true;
       } catch (err) {
+        settled = true;
+        if (myRunId !== asrRunId) return;
         if (progressWrap) progressWrap.hidden = true;
         if (statusEl) {
           statusEl.innerHTML = `<span class="rec-status error">本地识别失败：${escapeHtml(err && err.message ? err.message : "未知错误")}</span>`;
         }
         if (noteEl) {
-          noteEl.textContent = "提示：浏览器运行本地 Whisper 建议通过 http://localhost:8000/viewer/ 打开，并确保首次加载模型时网络可访问 Hugging Face。";
+          noteEl.textContent = "排查建议：请按 F12 打开 Console 看具体报错；如通过 file:// 打开，请改用 http://localhost:8000/viewer/。";
+        }
+      } finally {
+        if (asrBtn) {
+          asrBtn.textContent = "🔍 逐字纠错";
+          asrBtn.disabled = !recordings[domainKey];
         }
       }
     }
