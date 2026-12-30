@@ -43,7 +43,7 @@
     .container {
       max-width: 760px;
       margin: 0 auto;
-      padding: 20px 16px 48px;
+      padding: 20px 16px 124px;
     }
     header {
       display: flex;
@@ -190,6 +190,28 @@
       cursor: default;
     }
     button:disabled:hover { border-color: var(--border); }
+    .rec-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.06);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    }
+    .rec-dock[hidden] { display: none; }
+    .rec-dock-inner {
+      max-width: 728px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
     .rec-bar {
       display: flex;
       flex-wrap: wrap;
@@ -626,6 +648,20 @@
     </div>
   </div>
 
+  <div class="rec-dock" id="recDock" hidden>
+    <div class="rec-dock-inner">
+      <button class="rec-btn" id="dockRecBtn">● 录音跟读</button>
+      <button id="dockRecPlay" data-label="▶ 回放录音" disabled>▶ 回放录音</button>
+      <button class="primary" id="dockRecAsr" disabled>🔍 逐字纠错</button>
+      <button class="ghost" id="dockRecCompare" disabled>📊 语调曲线</button>
+      <button class="ghost" id="dockRecClear" disabled>🗑 清除</button>
+      <div class="rec-meter" id="dockRecMeter" aria-hidden="true"><div class="rec-meter-fill" id="dockRecMeterFill"></div></div>
+      <span class="rec-timer" id="dockRecTimer">00:00</span>
+      <span class="rec-status" id="dockRecStatus"></span>
+      <span class="rec-note">仅本地内存，不上传</span>
+    </div>
+  </div>
+
   <audio id="player" preload="none"></audio>
   <audio id="recPlayer" preload="none"></audio>
 
@@ -682,6 +718,13 @@
     let asrPipelineMap = {}; // modelId -> Promise<pipeline>
     let asrTranscriptCache = {}; // domainKey -> { blobRef, modelId, text }
     let asrRunId = 0;
+    let domainKeysList = [];
+    let recStatusMap = {}; // domainKey -> { msg, isError }
+    let asrBusyDomainKey = null;
+
+    function getActiveDomainKey() {
+      return domainKeysList[currentSlideIdx] || null;
+    }
 
     function buildUrl(filename) {
       const cacheBust = `?t=${Date.now()}`;
@@ -978,7 +1021,9 @@
     }
 
     function setRecStatus(domainKey, msg, isError = false) {
-      const el = document.getElementById(`recStatus-${domainKey}`);
+      if (domainKey) recStatusMap[domainKey] = { msg, isError: Boolean(isError) };
+      if (domainKey !== getActiveDomainKey()) return;
+      const el = document.getElementById("dockRecStatus");
       if (!el) return;
       el.textContent = msg;
       el.classList.toggle("error", Boolean(isError));
@@ -1001,12 +1046,10 @@
         recAudioCtx = null;
       }
       recAnalyser = null;
-      if (domainKey) {
-        const meterEl = document.getElementById(`recMeter-${domainKey}`);
-        const fillEl = document.getElementById(`recMeterFill-${domainKey}`);
-        if (meterEl) meterEl.classList.remove("active");
-        if (fillEl) fillEl.style.width = "0%";
-      }
+      const meterEl = document.getElementById("dockRecMeter");
+      const fillEl = document.getElementById("dockRecMeterFill");
+      if (meterEl) meterEl.classList.remove("active");
+      if (fillEl) fillEl.style.width = "0%";
     }
 
     function releaseRecStream() {
@@ -1030,18 +1073,51 @@
     recPlayer.addEventListener("ended", stopRecReplay);
 
     function updateRecButtonsUI(domainKey) {
-      const hasRec = Boolean(recordings[domainKey]);
-      const playBtn = document.getElementById(`recPlay-${domainKey}`);
-      const clearBtn = document.getElementById(`recClear-${domainKey}`);
-      const asrBtn = document.getElementById(`recAsr-${domainKey}`);
-      const compareBtn = document.getElementById(`recCompare-${domainKey}`);
-      const timerEl = document.getElementById(`recTimer-${domainKey}`);
-      if (playBtn) playBtn.disabled = !hasRec;
+      const dock = document.getElementById("recDock");
+      const activeKey = getActiveDomainKey();
+      if (!activeKey || !domainItemsMap[activeKey]) {
+        if (dock) dock.hidden = true;
+        return;
+      }
+      if (dock) dock.hidden = false;
+      if (domainKey && domainKey !== activeKey) return;
+
+      const key = activeKey;
+      const hasRec = Boolean(recordings[key]);
+      const isRecHere = recDomainKey === key && mediaRecorder && mediaRecorder.state === "recording";
+      const isPlayHere = activeRecPlayKey === key && !recPlayer.paused;
+      const isAsrBusyHere = asrBusyDomainKey === key;
+
+      const recBtn = document.getElementById("dockRecBtn");
+      const playBtn = document.getElementById("dockRecPlay");
+      const clearBtn = document.getElementById("dockRecClear");
+      const asrBtn = document.getElementById("dockRecAsr");
+      const compareBtn = document.getElementById("dockRecCompare");
+      const timerEl = document.getElementById("dockRecTimer");
+      const statusEl = document.getElementById("dockRecStatus");
+
+      if (recBtn) {
+        recBtn.classList.toggle("recording", Boolean(isRecHere));
+        recBtn.textContent = isRecHere ? "⏹ 停止录音" : "● 录音跟读";
+      }
+      if (playBtn) {
+        playBtn.disabled = !hasRec;
+        playBtn.classList.toggle("playing", Boolean(isPlayHere));
+        playBtn.textContent = isPlayHere ? "⏹ 停止回放" : "▶ 回放录音";
+      }
       if (clearBtn) clearBtn.disabled = !hasRec;
-      if (asrBtn) asrBtn.disabled = !hasRec;
-      if (compareBtn) compareBtn.disabled = !hasRec || !(domainItemsMap[domainKey] && domainItemsMap[domainKey].audioUrl);
-      if (timerEl && recDomainKey !== domainKey) {
-        timerEl.textContent = hasRec ? formatDuration(recordings[domainKey].durationSec) : "00:00";
+      if (asrBtn) {
+        asrBtn.disabled = !hasRec || isAsrBusyHere;
+        asrBtn.textContent = isAsrBusyHere ? "⏳ 识别中…" : "🔍 逐字纠错";
+      }
+      if (compareBtn) compareBtn.disabled = !hasRec || !(domainItemsMap[key] && domainItemsMap[key].audioUrl);
+      if (timerEl && !isRecHere) {
+        timerEl.textContent = hasRec ? formatDuration(recordings[key].durationSec) : "00:00";
+      }
+      if (statusEl) {
+        const st = recStatusMap[key] || { msg: "", isError: false };
+        statusEl.textContent = st.msg;
+        statusEl.classList.toggle("error", Boolean(st.isError));
       }
     }
 
@@ -1049,12 +1125,10 @@
       const key = recDomainKey;
       stopRecTimer();
       stopRecMeter(key);
-      if (key) {
-        const recBtn = document.getElementById(`recBtn-${key}`);
-        if (recBtn) {
-          recBtn.classList.remove("recording");
-          recBtn.textContent = "● 录音跟读";
-        }
+      const recBtn = document.getElementById("dockRecBtn");
+      if (recBtn) {
+        recBtn.classList.remove("recording");
+        recBtn.textContent = "● 录音跟读";
       }
       if (mediaRecorder && mediaRecorder.state !== "inactive") {
         try { mediaRecorder.stop(); } catch {}
@@ -1065,8 +1139,8 @@
     }
 
     function startRecMeterLoop(domainKey) {
-      const fillEl = document.getElementById(`recMeterFill-${domainKey}`);
-      const meterEl = document.getElementById(`recMeter-${domainKey}`);
+      const fillEl = document.getElementById("dockRecMeterFill");
+      const meterEl = document.getElementById("dockRecMeter");
       if (!recAnalyser || !fillEl || !meterEl) return;
       meterEl.classList.add("active");
       const data = new Uint8Array(recAnalyser.fftSize);
@@ -1154,7 +1228,7 @@
         } else {
           setRecStatus(domainKey, "未录到声音，请重试。", true);
         }
-        const recBtn = document.getElementById(`recBtn-${domainKey}`);
+        const recBtn = document.getElementById("dockRecBtn");
         if (recBtn) {
           recBtn.classList.remove("recording");
           recBtn.textContent = "● 录音跟读";
@@ -1166,10 +1240,12 @@
       btn.classList.add("recording");
       btn.textContent = "⏹ 停止录音";
       setRecStatus(domainKey, "录音中…");
-      const timerEl = document.getElementById(`recTimer-${domainKey}`);
+      const timerEl = document.getElementById("dockRecTimer");
       if (timerEl) timerEl.textContent = "00:00";
       recTimerId = setInterval(() => {
-        if (timerEl) timerEl.textContent = formatDuration((Date.now() - recStartMs) / 1000);
+        if (timerEl && recDomainKey === domainKey) {
+          timerEl.textContent = formatDuration((Date.now() - recStartMs) / 1000);
+        }
       }, 250);
 
       try {
@@ -2052,20 +2128,17 @@
       const rawEl = document.getElementById(`asrRaw-${domainKey}`);
       const noteEl = document.getElementById(`asrNote-${domainKey}`);
       const scopeSel = document.getElementById(`asrScope-${domainKey}`);
-      const asrBtn = document.getElementById(`recAsr-${domainKey}`);
       if (!rec || !item || !panel) return;
 
       const myRunId = ++asrRunId;
+      asrBusyDomainKey = domainKey;
       let settled = false;
       panel.hidden = false;
       if (diffEl) diffEl.hidden = true;
       if (rawEl) rawEl.hidden = true;
       if (metricsEl) metricsEl.innerHTML = "";
       if (noteEl) noteEl.textContent = "音频全程只在本机内存中处理，不会上传。";
-      if (asrBtn) {
-        asrBtn.disabled = true;
-        asrBtn.textContent = "⏳ 识别中…";
-      }
+      updateRecButtonsUI(domainKey);
 
       try {
         await ensureTimingsLoaded(domainKey);
@@ -2221,27 +2294,14 @@
           noteEl.textContent = "排查建议：请按 F12 打开 Console 看具体报错；如通过 file:// 打开，请改用 http://localhost:8000/viewer/。";
         }
       } finally {
-        if (asrBtn) {
-          asrBtn.textContent = "🔍 逐字纠错";
-          asrBtn.disabled = !recordings[domainKey];
-        }
+        if (myRunId === asrRunId) asrBusyDomainKey = null;
+        updateRecButtonsUI(domainKey);
       }
     }
 
     function renderRecBar(domainKey) {
       const k = escapeHtml(domainKey);
       return `
-        <div class="rec-bar">
-          <button class="rec-btn" id="recBtn-${k}" data-rec-domain="${k}">● 录音跟读</button>
-          <button id="recPlay-${k}" data-rec-play="${k}" data-label="▶ 回放录音" disabled>▶ 回放录音</button>
-          <button class="primary" id="recAsr-${k}" data-rec-asr="${k}" disabled>🔍 逐字纠错</button>
-          <button class="ghost" id="recCompare-${k}" data-rec-compare="${k}" disabled>📊 语调曲线</button>
-          <button class="ghost" id="recClear-${k}" data-rec-clear="${k}" disabled>🗑 清除</button>
-          <div class="rec-meter" id="recMeter-${k}" aria-hidden="true"><div class="rec-meter-fill" id="recMeterFill-${k}"></div></div>
-          <span class="rec-timer" id="recTimer-${k}">00:00</span>
-          <span class="rec-status" id="recStatus-${k}"></span>
-          <span class="rec-note">仅本地内存，不上传</span>
-        </div>
         <div class="asr-panel" id="asrPanel-${k}" hidden>
           <div class="pitch-head">
             <span class="pitch-title">本地语音识别 · 逐字发音纠错（Whisper）</span>
@@ -2285,22 +2345,37 @@
       `;
     }
 
+    function wireDockButtons() {
+      const recBtn = document.getElementById("dockRecBtn");
+      const playBtn = document.getElementById("dockRecPlay");
+      const asrBtn = document.getElementById("dockRecAsr");
+      const compareBtn = document.getElementById("dockRecCompare");
+      const clearBtn = document.getElementById("dockRecClear");
+      if (recBtn) recBtn.addEventListener("click", () => {
+        const key = getActiveDomainKey();
+        if (key) startRecording(key, recBtn);
+      });
+      if (playBtn) playBtn.addEventListener("click", () => {
+        const key = getActiveDomainKey();
+        if (key) playRecording(key, playBtn);
+      });
+      if (asrBtn) asrBtn.addEventListener("click", () => {
+        const key = getActiveDomainKey();
+        if (key) runLocalPronunciationCheck(key);
+      });
+      if (compareBtn) compareBtn.addEventListener("click", () => {
+        const key = getActiveDomainKey();
+        if (key) runPitchComparison(key);
+      });
+      if (clearBtn) clearBtn.addEventListener("click", () => {
+        const key = getActiveDomainKey();
+        if (key) clearRecording(key);
+      });
+    }
+
+    wireDockButtons();
+
     function wireRecButtons() {
-      app.querySelectorAll("[data-rec-domain]").forEach(btn => {
-        btn.addEventListener("click", () => startRecording(btn.dataset.recDomain, btn));
-      });
-      app.querySelectorAll("[data-rec-play]").forEach(btn => {
-        btn.addEventListener("click", () => playRecording(btn.dataset.recPlay, btn));
-      });
-      app.querySelectorAll("[data-rec-asr]").forEach(btn => {
-        btn.addEventListener("click", () => runLocalPronunciationCheck(btn.dataset.recAsr));
-      });
-      app.querySelectorAll("[data-rec-compare]").forEach(btn => {
-        btn.addEventListener("click", () => runPitchComparison(btn.dataset.recCompare));
-      });
-      app.querySelectorAll("[data-rec-clear]").forEach(btn => {
-        btn.addEventListener("click", () => clearRecording(btn.dataset.recClear));
-      });
       app.querySelectorAll("[data-asr-model]").forEach(sel => {
         sel.addEventListener("change", () => {
           asrModelId = sel.value;
@@ -2347,6 +2422,7 @@
       const nextBtn = document.getElementById("nextSlideBtn");
       if (prevBtn) prevBtn.disabled = idx <= 0;
       if (nextBtn) nextBtn.disabled = idx >= slidesCount - 1;
+      updateRecButtonsUI(getActiveDomainKey());
     }
 
     let isProgrammaticScroll = false;
@@ -2431,6 +2507,8 @@
       pitchScopeMap = {};
       asrScopeMap = {};
       asrTranscriptCache = {};
+      recStatusMap = {};
+      asrBusyDomainKey = null;
 
       const domainsMap = data.domains || {};
       const orderedKeys = [
@@ -2438,6 +2516,7 @@
         ...Object.keys(domainsMap).filter(k => !DOMAIN_ORDER.includes(k))
       ];
       const uniqueKeys = [...new Set(orderedKeys)];
+      domainKeysList = uniqueKeys;
 
       const slides = uniqueKeys.map(key => {
         const list = Array.isArray(domainsMap[key]) ? domainsMap[key] : [];
@@ -2514,6 +2593,7 @@
       wireAudioButtons();
       wireRecButtons();
       wireDeckNavigation();
+      updateRecButtonsUI(getActiveDomainKey());
     }
 
     async function loadDigest() {
