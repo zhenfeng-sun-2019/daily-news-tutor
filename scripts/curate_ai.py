@@ -26,7 +26,7 @@ SYSTEM_PROMPT = """你是一位服务于中文资讯与朗读学习软件的编�
    - 每条入选新闻都包含完整跟读字段：
      - `headline`：12 字以内的简洁主题标题；
      - `sentence`：1 句 **15～25 字**、自然地道的核心短句；
-     - `summary`：一段 **约 260～340 字的纯中文总结**，把事件背景、主要内容和对普通人的影响讲清楚，语言平实流畅；**不要包含任何拼音、日语或英语注释**；
+     - `summary`：一段 **约 180～220 字的纯中文总结**，把事件背景、主要内容和对普通人的影响讲清楚，语言平实流畅；**不要包含任何拼音、日语或英语注释**；
      - `coach_tip`：1 句具体的普通话朗读/停顿提醒（声调/停顿/轻声等）；
      - `sources`：原样取自输入候选列表的 `name` 与 `url`，绝不可编造链接。
 4. **输出格式**：
@@ -46,7 +46,7 @@ def build_user_prompt(candidates_by_domain: dict[str, Any], date_str: str) -> st
         "id": "{date_str}-tech_ai-01",
         "headline": "12字以内的简洁主题标题",
         "sentence": "15～25字原创汉语新闻核心短句",
-        "summary": "约300字的纯中文总结（不含拼音、日语或英语注释），把这件事的来龙去脉和对日常生活的意义讲清楚。",
+        "summary": "约200字的纯中文总结（不含拼音、日语或英语注释），把这件事的来龙去脉和对日常生活的意义讲清楚。",
         "coach_tip": "1句具体的普通话朗读提醒（声调/停顿/轻声等）",
         "sources": [{{"name": "媒体名", "url": "原始链接"}}]
       }}
@@ -163,7 +163,7 @@ def build_mock_digest(candidates_by_domain: dict[str, Any], date_str: str) -> di
                 "sentence": entry["title"][:25],
                 "summary": (
                     entry["summary"]
-                    or "（mock 模式：尚未调用 LLM 生成约 300 字纯中文总结。）"
+                    or "（mock 模式：尚未调用 LLM 生成约 200 字纯中文总结。）"
                 ),
                 "coach_tip": "朗读时语速平稳，逗号处自然停顿半拍，注意关键字吐字清晰。",
                 "sources": [{"name": entry["source"], "url": entry["url"]}],
