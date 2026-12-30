@@ -221,28 +221,36 @@
       padding-top: 8px;
       border-top: 1px dashed var(--border);
     }
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.28); }
+      50% { box-shadow: 0 0 0 5px rgba(220, 38, 38, 0); }
+    }
     button.rec-btn.recording {
       border-color: var(--danger);
       background: var(--danger-soft);
       color: var(--danger);
       font-weight: 600;
+      animation: recPulse 1.5s ease-in-out infinite;
     }
-    .rec-meter {
-      width: 68px;
-      height: 6px;
-      border-radius: 999px;
-      background: var(--pill);
-      border: 1px solid var(--border);
-      overflow: hidden;
+    .rec-wave {
       display: none;
-    }
-    .rec-meter.active { display: inline-block; }
-    .rec-meter-fill {
-      width: 0%;
-      height: 100%;
-      background: var(--danger);
+      align-items: center;
+      justify-content: center;
+      gap: 2.5px;
+      height: 26px;
+      padding: 0 8px;
       border-radius: 999px;
-      transition: width 0.05s linear;
+      background: var(--danger-soft);
+      border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
+    }
+    .rec-wave.active { display: inline-flex; }
+    .rec-wave-bar {
+      width: 3px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--danger);
+      transition: height 0.07s ease-out, opacity 0.07s ease-out;
+      opacity: 0.72;
     }
     .rec-timer {
       font-size: 12px;
@@ -649,7 +657,7 @@
       <button id="dockRecPlay" data-label="▶ 回放录音" disabled>▶ 回放录音</button>
       <button class="primary" id="dockRecAsr" disabled>🔍 逐字纠错</button>
       <button class="ghost" id="dockRecClear" disabled>🗑 清除</button>
-      <div class="rec-meter" id="dockRecMeter" aria-hidden="true"><div class="rec-meter-fill" id="dockRecMeterFill"></div></div>
+      <div class="rec-wave" id="dockRecWave" aria-hidden="true"></div>
       <span class="rec-timer" id="dockRecTimer">00:00</span>
       <span class="rec-status" id="dockRecStatus"></span>
       <span class="rec-note">仅本地内存，不上传</span>
@@ -1035,10 +1043,14 @@
         recAudioCtx = null;
       }
       recAnalyser = null;
-      const meterEl = document.getElementById("dockRecMeter");
-      const fillEl = document.getElementById("dockRecMeterFill");
-      if (meterEl) meterEl.classList.remove("active");
-      if (fillEl) fillEl.style.width = "0%";
+      const waveEl = document.getElementById("dockRecWave");
+      if (waveEl) {
+        waveEl.classList.remove("active");
+        waveEl.querySelectorAll(".rec-wave-bar").forEach(b => {
+          b.style.height = "4px";
+          b.style.opacity = "0.72";
+        });
+      }
     }
 
     function releaseRecStream() {
@@ -1125,23 +1137,39 @@
       }
     }
 
+    const REC_WAVE_BAR_COUNT = 16;
+    function ensureRecWaveBars(waveEl) {
+      if (waveEl.children.length === REC_WAVE_BAR_COUNT) return;
+      waveEl.innerHTML = Array.from({ length: REC_WAVE_BAR_COUNT }, () => `<span class="rec-wave-bar"></span>`).join("");
+    }
     function startRecMeterLoop(domainKey) {
-      const fillEl = document.getElementById("dockRecMeterFill");
-      const meterEl = document.getElementById("dockRecMeter");
-      if (!recAnalyser || !fillEl || !meterEl) return;
-      meterEl.classList.add("active");
-      const data = new Uint8Array(recAnalyser.fftSize);
+      const waveEl = document.getElementById("dockRecWave");
+      if (!recAnalyser || !waveEl) return;
+      ensureRecWaveBars(waveEl);
+      waveEl.classList.add("active");
+      const bars = waveEl.querySelectorAll(".rec-wave-bar");
+      const freq = new Uint8Array(recAnalyser.frequencyBinCount);
+      const smoothed = new Float32Array(REC_WAVE_BAR_COUNT);
+      const mid = (REC_WAVE_BAR_COUNT - 1) / 2;
       const tick = () => {
         if (!recAnalyser || recDomainKey !== domainKey) return;
-        recAnalyser.getByteTimeDomainData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) {
-          const v = (data[i] - 128) / 128;
-          sum += v * v;
+        recAnalyser.getByteFrequencyData(freq);
+        // Focus on speech-band bins (low-to-mid frequencies) and map symmetrically around center
+        const usableBins = Math.min(freq.length, 36);
+        for (let i = 0; i < REC_WAVE_BAR_COUNT; i++) {
+          const dist = Math.abs(i - mid) / mid;
+          const binStart = Math.floor(1 + dist * (usableBins * 0.55));
+          const binEnd = Math.min(usableBins, binStart + 3);
+          let sum = 0;
+          for (let b = binStart; b < binEnd; b++) sum += freq[b];
+          const avg = sum / Math.max(1, binEnd - binStart);
+          const norm = Math.pow(Math.min(1, avg / 165), 0.85);
+          const envelope = 1 - dist * 0.32;
+          const target = 4 + norm * 16 * envelope;
+          smoothed[i] = smoothed[i] * 0.55 + target * 0.45;
+          bars[i].style.height = `${smoothed[i].toFixed(1)}px`;
+          bars[i].style.opacity = `${(0.55 + Math.min(0.45, norm * 0.5)).toFixed(2)}`;
         }
-        const rms = Math.sqrt(sum / data.length);
-        const pct = Math.min(100, Math.round(rms * 320));
-        fillEl.style.width = `${pct}%`;
         recMeterRaf = requestAnimationFrame(tick);
       };
       recMeterRaf = requestAnimationFrame(tick);
@@ -1242,6 +1270,7 @@
           const src = recAudioCtx.createMediaStreamSource(stream);
           recAnalyser = recAudioCtx.createAnalyser();
           recAnalyser.fftSize = 256;
+          recAnalyser.smoothingTimeConstant = 0.65;
           src.connect(recAnalyser);
           startRecMeterLoop(domainKey);
         }
