@@ -335,12 +335,28 @@
       color: var(--muted);
       margin-top: 6px;
     }
+    .asr-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.36);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px 88px;
+    }
+    .asr-backdrop[hidden] { display: none; }
     .asr-panel {
-      margin: 10px 0 12px;
-      padding: 12px 14px;
-      border-radius: 12px;
+      width: min(680px, 100%);
+      max-height: calc(100vh - 132px);
+      overflow-y: auto;
+      padding: 16px 18px;
+      border-radius: 16px;
       border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
-      background: color-mix(in srgb, var(--accent-soft) 45%, var(--card));
+      background: var(--card);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
     }
     .asr-progress-wrap {
       margin: 6px 0 4px;
@@ -664,6 +680,28 @@
     </div>
   </div>
 
+  <div class="asr-backdrop" id="asrModalBackdrop" hidden>
+    <div class="asr-panel" id="asrModalPanel" role="dialog" aria-modal="true" aria-label="本地语音识别 · 逐字发音纠错">
+      <div class="pitch-head">
+        <span class="pitch-title">本地语音识别 · 逐字发音纠错（Whisper small）</span>
+        <div class="pitch-controls">
+          <select id="asrModalScope" title="选择对比范围">
+            <option value="sentence">仅标题句</option>
+            <option value="summary_head">总结片段（自动）</option>
+            <option value="full">整段全文</option>
+          </select>
+          <button class="ghost" id="asrModalClose">收起</button>
+        </div>
+      </div>
+      <div class="audio-hint" id="asrModalStatus"></div>
+      <div class="asr-progress-wrap" id="asrModalProgressWrap" hidden><div class="asr-progress-fill" id="asrModalProgressFill"></div></div>
+      <div class="pitch-metrics" id="asrModalMetrics"></div>
+      <div class="asr-diff" id="asrModalDiff" hidden></div>
+      <details class="asr-raw" id="asrModalRaw" hidden></details>
+      <div class="pitch-note" id="asrModalNote"></div>
+    </div>
+  </div>
+
   <audio id="player" preload="none"></audio>
   <audio id="recPlayer" preload="none"></audio>
 
@@ -712,8 +750,15 @@
     let activeRecPlayBtn = null;
     let refAudioBufferCache = {}; // domainKey -> AudioBuffer
     let pitchScopeMap = {}; // domainKey -> "sentence" | "full"
-    const ASR_MODEL_DEFAULT = "onnx-community/whisper-base";
-    let asrModelId = (typeof localStorage !== "undefined" && localStorage.getItem("dnt_asr_model")) || ASR_MODEL_DEFAULT;
+    const ASR_MODEL_ID = "onnx-community/whisper-small";
+    let asrModelId = ASR_MODEL_ID;
+    let activeAsrDomainKey = null;
+
+    function closeAsrModal() {
+      const bd = document.getElementById("asrModalBackdrop");
+      if (bd) bd.hidden = true;
+      activeAsrDomainKey = null;
+    }
     let asrScopeMap = {}; // domainKey -> "sentence" | "summary_head" | "full"
     let asrPipelineMap = {}; // modelId -> Promise<pipeline>
     let asrTranscriptCache = {}; // domainKey -> { blobRef, modelId, text }
@@ -1309,8 +1354,7 @@
       delete asrTranscriptCache[domainKey];
       const panel = document.getElementById(`pitchPanel-${domainKey}`);
       if (panel) panel.hidden = true;
-      const asrPanel = document.getElementById(`asrPanel-${domainKey}`);
-      if (asrPanel) asrPanel.hidden = true;
+      if (activeAsrDomainKey === domainKey) closeAsrModal();
       setRecStatus(domainKey, "");
       updateRecButtonsUI(domainKey);
     }
@@ -2033,10 +2077,11 @@
     }
 
     function renderAsrDiffResult(domainKey, refText, hypText, scope) {
-      const metricsEl = document.getElementById(`asrMetrics-${domainKey}`);
-      const diffEl = document.getElementById(`asrDiff-${domainKey}`);
-      const rawEl = document.getElementById(`asrRaw-${domainKey}`);
-      const noteEl = document.getElementById(`asrNote-${domainKey}`);
+      if (activeAsrDomainKey !== domainKey) return;
+      const metricsEl = document.getElementById("asrModalMetrics");
+      const diffEl = document.getElementById("asrModalDiff");
+      const rawEl = document.getElementById("asrModalRaw");
+      const noteEl = document.getElementById("asrModalNote");
 
       const refClean = normalizeForCharDiff(refText);
       const hypClean = normalizeForCharDiff(hypText);
@@ -2135,21 +2180,22 @@
     async function runLocalPronunciationCheck(domainKey, { forcedScope = null } = {}) {
       const rec = recordings[domainKey];
       const item = domainItemsMap[domainKey];
-      const panel = document.getElementById(`asrPanel-${domainKey}`);
-      const statusEl = document.getElementById(`asrStatus-${domainKey}`);
-      const progressWrap = document.getElementById(`asrProgressWrap-${domainKey}`);
-      const progressFill = document.getElementById(`asrProgressFill-${domainKey}`);
-      const metricsEl = document.getElementById(`asrMetrics-${domainKey}`);
-      const diffEl = document.getElementById(`asrDiff-${domainKey}`);
-      const rawEl = document.getElementById(`asrRaw-${domainKey}`);
-      const noteEl = document.getElementById(`asrNote-${domainKey}`);
-      const scopeSel = document.getElementById(`asrScope-${domainKey}`);
-      if (!rec || !item || !panel) return;
+      const backdrop = document.getElementById("asrModalBackdrop");
+      const statusEl = document.getElementById("asrModalStatus");
+      const progressWrap = document.getElementById("asrModalProgressWrap");
+      const progressFill = document.getElementById("asrModalProgressFill");
+      const metricsEl = document.getElementById("asrModalMetrics");
+      const diffEl = document.getElementById("asrModalDiff");
+      const rawEl = document.getElementById("asrModalRaw");
+      const noteEl = document.getElementById("asrModalNote");
+      const scopeSel = document.getElementById("asrModalScope");
+      if (!rec || !item || !backdrop) return;
 
       const myRunId = ++asrRunId;
+      activeAsrDomainKey = domainKey;
       asrBusyDomainKey = domainKey;
       let settled = false;
-      panel.hidden = false;
+      backdrop.hidden = false;
       if (diffEl) diffEl.hidden = true;
       if (rawEl) rawEl.hidden = true;
       if (metricsEl) metricsEl.innerHTML = "";
@@ -2236,11 +2282,8 @@
         }
         const refText = pickRefText(scope);
 
-        const modelSel = document.getElementById(`asrModel-${domainKey}`);
-        const selectedModel = (modelSel && modelSel.value) || asrModelId || ASR_MODEL_DEFAULT;
+        const selectedModel = ASR_MODEL_ID;
         asrModelId = selectedModel;
-        try { localStorage.setItem("dnt_asr_model", selectedModel); } catch {}
-        if (modelSel) modelSel.value = selectedModel;
 
         // Reuse cached transcript for the same recording blob and same model
         const cached = asrTranscriptCache[domainKey];
@@ -2318,29 +2361,6 @@
     function renderRecBar(domainKey) {
       const k = escapeHtml(domainKey);
       return `
-        <div class="asr-panel" id="asrPanel-${k}" hidden>
-          <div class="pitch-head">
-            <span class="pitch-title">本地语音识别 · 逐字发音纠错（Whisper）</span>
-            <div class="pitch-controls">
-              <select id="asrModel-${k}" data-asr-model="${k}" title="选择本地 Whisper 模型">
-                <option value="onnx-community/whisper-base"${asrModelId === "onnx-community/whisper-base" ? " selected" : ""}>base · 快 (~80MB)</option>
-                <option value="onnx-community/whisper-small"${asrModelId === "onnx-community/whisper-small" ? " selected" : ""}>small · 准 (~250MB)</option>
-              </select>
-              <select id="asrScope-${k}" data-asr-scope="${k}" title="选择对比范围">
-                <option value="sentence">仅标题句</option>
-                <option value="summary_head">总结片段（自动）</option>
-                <option value="full">整段全文</option>
-              </select>
-              <button class="ghost" data-asr-close="${k}">收起</button>
-            </div>
-          </div>
-          <div class="audio-hint" id="asrStatus-${k}"></div>
-          <div class="asr-progress-wrap" id="asrProgressWrap-${k}" hidden><div class="asr-progress-fill" id="asrProgressFill-${k}"></div></div>
-          <div class="pitch-metrics" id="asrMetrics-${k}"></div>
-          <div class="asr-diff" id="asrDiff-${k}" hidden></div>
-          <details class="asr-raw" id="asrRaw-${k}" hidden></details>
-          <div class="pitch-note" id="asrNote-${k}"></div>
-        </div>
         <div class="pitch-panel" id="pitchPanel-${k}" hidden>
           <div class="pitch-head">
             <span class="pitch-title">本地音高（F0）与节奏对比（实验）</span>
@@ -2382,29 +2402,22 @@
         const key = getActiveDomainKey();
         if (key) clearRecording(key);
       });
+      const asrModalClose = document.getElementById("asrModalClose");
+      const asrModalBackdrop = document.getElementById("asrModalBackdrop");
+      const asrModalScope = document.getElementById("asrModalScope");
+      if (asrModalClose) asrModalClose.addEventListener("click", closeAsrModal);
+      if (asrModalBackdrop) asrModalBackdrop.addEventListener("click", (e) => {
+        if (e.target === asrModalBackdrop) closeAsrModal();
+      });
+      if (asrModalScope) asrModalScope.addEventListener("change", () => {
+        const key = activeAsrDomainKey || getActiveDomainKey();
+        if (key && recordings[key]) runLocalPronunciationCheck(key, { forcedScope: asrModalScope.value });
+      });
     }
 
     wireDockButtons();
 
     function wireRecButtons() {
-      app.querySelectorAll("[data-asr-model]").forEach(sel => {
-        sel.addEventListener("change", () => {
-          asrModelId = sel.value;
-          try { localStorage.setItem("dnt_asr_model", asrModelId); } catch {}
-          app.querySelectorAll("[data-asr-model]").forEach(other => { other.value = asrModelId; });
-          const dk = sel.dataset.asrModel;
-          if (recordings[dk]) runLocalPronunciationCheck(dk);
-        });
-      });
-      app.querySelectorAll("[data-asr-scope]").forEach(sel => {
-        sel.addEventListener("change", () => runLocalPronunciationCheck(sel.dataset.asrScope, { forcedScope: sel.value }));
-      });
-      app.querySelectorAll("[data-asr-close]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const panel = document.getElementById(`asrPanel-${btn.dataset.asrClose}`);
-          if (panel) panel.hidden = true;
-        });
-      });
       app.querySelectorAll("[data-pitch-scope]").forEach(sel => {
         sel.addEventListener("change", () => runPitchComparison(sel.dataset.pitchScope, { forcedScope: sel.value }));
       });
@@ -2502,7 +2515,9 @@
     }
 
     document.addEventListener("keydown", (e) => {
-      if (drawerBackdrop.classList.contains("open")) return;
+      const asrBd = document.getElementById("asrModalBackdrop");
+      if (e.key === "Escape" && asrBd && !asrBd.hidden) { closeAsrModal(); return; }
+      if (drawerBackdrop.classList.contains("open") || (asrBd && !asrBd.hidden)) return;
       if (e.key === "ArrowLeft") goToSlide(currentSlideIdx - 1);
       if (e.key === "ArrowRight") goToSlide(currentSlideIdx + 1);
     });
