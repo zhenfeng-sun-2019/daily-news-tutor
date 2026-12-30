@@ -12,6 +12,20 @@ const Map<String, String> kDomainLabels = {
   'culture_sports': '文化体育',
 };
 
+const Map<String, String> kDomainLabelsJa = {
+  'tech_ai': 'テクノロジー・AI',
+  'business': '経済・ビジネス',
+  'lifestyle': '社会・くらし',
+  'culture_sports': '文化・スポーツ',
+};
+
+String domainLabelFor(String key, String lang) {
+  if (lang == 'ja') {
+    return kDomainLabelsJa[key] ?? kDomainLabels[key] ?? key;
+  }
+  return kDomainLabels[key] ?? key;
+}
+
 class NewsSource {
   const NewsSource({required this.name, required this.url});
 

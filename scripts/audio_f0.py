@@ -1,13 +1,12 @@
 """Generate standard news-anchor TTS audio and word timestamps for each domain card.
 
 Uses Microsoft Edge neural voices via `edge-tts` for zero-cost V1 prototyping
-(no extra API key required). Default voice `zh-CN-YunyangNeural` is a clear
-Mandarin news-anchor style voice. Override with env var `TTS_VOICE`.
+(no extra API key required). Default voices:
+  - zh: `zh-CN-YunyangNeural` (override via `TTS_VOICE`)
+  - ja: `ja-JP-NanamiNeural` (override via `TTS_VOICE_JA`)
 
-Generates **1 MP3 per domain** (`data/audio/<domain>.mp3`, reading
-`sentence + summary` at normal speed) plus `data/audio/<domain>-timings.json`.
-Slow playback (0.75x) and summary-only jump playback are handled on the client
-via `playbackRate` and word timestamps, cutting audio storage by 67%.
+Generates **1 MP3 per domain** (`<data_dir>/audio/<domain>.mp3`, reading
+`sentence + summary` at normal speed) plus `<data_dir>/audio/<domain>-timings.json`.
 """
 
 from __future__ import annotations
@@ -20,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_VOICE = "zh-CN-YunyangNeural"
+DEFAULT_VOICE_JA = "ja-JP-NanamiNeural"
 TICKS_PER_SECOND = 10_000_000
 
 
@@ -101,7 +101,7 @@ def _build_item_audio(
             "voice": voice,
             "audio_url": audio_rel,
             "timings_url": timings_rel,
-            "f0_curve_url": None,  # Planned for Month 2 (on-device F0 comparison)
+            "f0_curve_url": None,
         }
     except Exception as exc:
         print(f"[warn] TTS generation failed for [{prefix}] ({exc}); continuing without audio.")
@@ -115,9 +115,14 @@ def _build_item_audio(
         }
 
 
-def generate_practice_audio(digest: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+def generate_practice_audio(
+    digest: dict[str, Any], data_dir: Path, lang: str = "zh"
+) -> dict[str, Any]:
     """Synthesize 1 MP3 + timings JSON for the top item in every domain."""
-    voice = os.getenv("TTS_VOICE", DEFAULT_VOICE).strip() or DEFAULT_VOICE
+    if lang == "ja":
+        voice = os.getenv("TTS_VOICE_JA", DEFAULT_VOICE_JA).strip() or DEFAULT_VOICE_JA
+    else:
+        voice = os.getenv("TTS_VOICE", DEFAULT_VOICE).strip() or DEFAULT_VOICE
     audio_dir = data_dir / "audio"
 
     # Remove stale legacy multi-rate files if present

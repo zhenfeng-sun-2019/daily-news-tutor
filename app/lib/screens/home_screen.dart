@@ -54,6 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final PageController _pageController = PageController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  String _lang = 'zh';
   NewsDigest? _digest;
   bool _loading = true;
   String? _error;
@@ -157,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await _stopRecording();
     await _stopRecReplay();
     try {
-      final digest = await _digestService.fetchLatestDigest();
+      final digest = await _digestService.fetchLatestDigest(lang: _lang);
       if (!mounted) return;
       setState(() {
         _digest = digest;
@@ -183,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _debugError = null;
     });
     try {
-      final data = await _digestService.fetchDebugRaw();
+      final data = await _digestService.fetchDebugRaw(lang: _lang);
       if (!mounted) return;
       setState(() {
         _debugData = data;
@@ -207,7 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _timingsCache[item.domainKey] = null;
       return null;
     }
-    final timings = await _digestService.fetchTimings(path);
+    final timings = await _digestService.fetchTimings(path, lang: _lang);
     _timingsCache[item.domainKey] = timings;
     return timings;
   }
@@ -270,7 +271,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       await _ttsPlayer.setPlaybackRate(mode == 'slow' ? 0.75 : 1.0);
-      await _ttsPlayer.play(UrlSource(DigestService.buildDataUrl(audioPath)));
+      await _ttsPlayer.play(UrlSource(DigestService.buildDataUrl(audioPath, lang: _lang)));
       if (_pendingSeekSec != null && _pendingSeekSec! > 0) {
         await _ttsPlayer.seek(
           Duration(milliseconds: (_pendingSeekSec! * 1000).round()),
@@ -630,6 +631,7 @@ class _HomeScreenState extends State<HomeScreen> {
         item: item,
         wavPath: rec.path,
         asrService: _asrService,
+        lang: _lang,
       ),
     );
   }
@@ -698,7 +700,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildCard(DomainItem? item, String domainKey) {
     final cs = Theme.of(context).colorScheme;
-    final label = kDomainLabels[domainKey] ?? domainKey;
+    final label = domainLabelFor(domainKey, _lang);
     if (item == null) {
       return Container(
         margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
@@ -769,7 +771,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildBadge(item.badgeText),
+            _buildBadge(item.headline.isNotEmpty && item.headline != item.sentence ? '${domainLabelFor(item.domainKey, _lang)} · ${item.headline}' : domainLabelFor(item.domainKey, _lang)),
             const SizedBox(height: 14),
             _buildHighlightedText(
               text: item.sentence,
@@ -1171,6 +1173,29 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ],
                                 ),
                               ),
+                              SegmentedButton<String>(
+                                segments: const [
+                                  ButtonSegment(value: 'zh', label: Text('中', style: TextStyle(fontSize: 12.5))),
+                                  ButtonSegment(value: 'ja', label: Text('日', style: TextStyle(fontSize: 12.5))),
+                                ],
+                                selected: {_lang},
+                                showSelectedIcon: false,
+                                style: const ButtonStyle(
+                                  visualDensity: VisualDensity.compact,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
+                                ),
+                                onSelectionChanged: (sel) {
+                                  final next = sel.first;
+                                  if (next == _lang) return;
+                                  setState(() {
+                                    _lang = next;
+                                    _debugData = null;
+                                  });
+                                  _loadDigest();
+                                },
+                              ),
+                              const SizedBox(width: 6),
                               IconButton(
                                 onPressed: _loadDigest,
                                 icon: const Icon(Icons.refresh, size: 20),
@@ -1219,7 +1244,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   return Padding(
                                     padding: const EdgeInsets.only(right: 8),
                                     child: ChoiceChip(
-                                      label: Text(kDomainLabels[k] ?? k),
+                                      label: Text(domainLabelFor(k, _lang)),
                                       selected: active,
                                       onSelected: (_) => _goToPage(i),
                                       showCheckmark: false,
@@ -1268,11 +1293,13 @@ class _AsrModalDialog extends StatefulWidget {
     required this.item,
     required this.wavPath,
     required this.asrService,
+    required this.lang,
   });
 
   final DomainItem item;
   final String wavPath;
   final AsrService asrService;
+  final String lang;
 
   @override
   State<_AsrModalDialog> createState() => _AsrModalDialogState();
@@ -1320,12 +1347,13 @@ class _AsrModalDialogState extends State<_AsrModalDialog> {
     try {
       final res = await widget.asrService.transcribeWav(
         widget.wavPath,
-        language: 'zh',
+        language: widget.lang,
       );
       final report = DiffService.compare(
         title: widget.item.sentence,
         body: widget.item.summary,
         transcript: res.text,
+        lang: widget.lang,
       );
       _elapsedTimer?.cancel();
       if (!mounted) return;
@@ -1788,7 +1816,7 @@ class _AsrModalDialogState extends State<_AsrModalDialog> {
                                 ),
                                 child: ExpansionTile(
                                   title: Text(
-                                    '原始识别文本（已转简体）',
+                                    widget.lang == 'ja' ? '原始识别文本（日语）' : '原始识别文本（已转简体）',
                                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: cs.onSurfaceVariant),
                                   ),
                                   shape: const Border(),

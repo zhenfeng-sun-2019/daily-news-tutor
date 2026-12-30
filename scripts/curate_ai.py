@@ -32,9 +32,58 @@ SYSTEM_PROMPT = """你是一位服务于中文资讯与朗读学习软件的编�
 4. **输出格式**：
    - 只返回合法 JSON，不要包含 Markdown 代码块或任何多余解释。"""
 
+SYSTEM_PROMPT_JA = """あなたは日本語ニュースとシャドーイング学習アプリのエディターです。日々のニュースを自然で聞き取りやすい話し言葉に近い「です・ます体」で簡潔にまとめるのが得意です。
 
-def build_user_prompt(candidates_by_domain: dict[str, Any], date_str: str) -> str:
+以下のルールを厳守してください：
+1. **コンテンツ選別（必須）**：
+   - テクノロジー、AI、経済・ビジネス、消費、科学、くらし・生活、教育、健康、交通、文化、旅行、スポーツなど中立的または前向きな話題のみ残してください。
+   - 政治、外交、軍事、宗教、激しい社会対立、凶悪事件、重大な災害・死傷事故、強いネガティブ感情を伴うニュースは**厳格に除外**してください。
+2. **オリジナル要約（著作権配慮）**：
+   - 事実の要点だけを抽出し、見出しや本文をそのままコピーせず、自分の自然な日本語で言い換えてください。
+   - 漢字へのふりがな（括弧書きの読み）や中国語・英語の解説は本文に混ぜないでください。
+   - 年・月日・パーセント・統計数値は算用数字（例：`2026年`、`12月30日`、`15%`、`100万台`）に統一してください。
+3. **1日あたりの構成（各分野1件、すべてシャドーイング対応）**：
+   - `domains`：指定された4分野（tech_ai, business, lifestyle, culture_sports）それぞれについて、**最も重要で音読しやすいニュースを1件ずつ**選んでください（配列長は1。該当候補がなければ空配列）。
+   - 各ニュースには以下のフィールドを含めてください：
+     - `headline`：15文字以内の簡潔なタイトル；
+     - `sentence`：**20〜38文字**の自然で言い切りやすい核心の一文；
+     - `summary`：**約220〜280文字**の自然な「です・ます体」要約。背景・要点・生活への影響を分かりやすく説明してください；
+     - `coach_tip`：1文の具体的な日本語音読アドバイス（ポーズ位置、長音・促音、イントネーション等）；
+     - `sources`：入力候補の `name` と `url` をそのまま使用し、URLを捏造しないでください。
+4. **出力形式**：
+   - 有効なJSONのみを返してください。Markdownコードブロックや余分な説明は含めないでください。"""
+
+
+def build_user_prompt(candidates_by_domain: dict[str, Any], date_str: str, lang: str = "zh") -> str:
     payload = json.dumps(candidates_by_domain, ensure_ascii=False)
+    if lang == "ja":
+        return f"""日付：{date_str}
+
+以下のホワイトリストRSS候補ニュース（タイトル＋短い要約）をもとに、次のJSON構造に厳密に従って出力してください：
+
+{{
+  "domains": {{
+    "tech_ai": [
+      {{
+        "id": "{date_str}-tech_ai-01",
+        "headline": "15文字以内の簡潔なタイトル",
+        "sentence": "20〜38文字のオリジナル日本語ニュース核心文",
+        "summary": "約250文字の自然なです・ます体要約（ふりがなや英語・中国語解説なし）。背景・要点・生活への影響を分かりやすく説明。",
+        "coach_tip": "1文の具体的な日本語音読アドバイス（ポーズ位置・長音・促音・イントネーション等）",
+        "sources": [{{"name": "メディア名", "url": "元URL"}}]
+      }}
+    ],
+    "business": [],
+    "lifestyle": [],
+    "culture_sports": []
+  }}
+}}
+
+注意：tech_ai・business・lifestyle・culture_sports の4分野それぞれで最も重要かつシャドーイングに適したニュースを1件ずつ選び、すべて tech_ai と同じ構造で出力してください。
+
+候補ニュース：
+{payload}
+"""
     return f"""日期：{date_str}
 
 请基于以下白名单 RSS 候选新闻（标题+短摘要），输出严格符合以下结构的 JSON：
@@ -72,7 +121,7 @@ def strip_json_fences(raw: str) -> str:
     return text.strip()
 
 
-def call_gemini(user_prompt: str) -> str:
+def call_gemini(user_prompt: str, system_prompt: str = SYSTEM_PROMPT) -> str:
     from google import genai
     from google.genai import types
 
@@ -98,7 +147,7 @@ def call_gemini(user_prompt: str) -> str:
                     model=model,
                     contents=user_prompt,
                     config=types.GenerateContentConfig(
-                        system_instruction=SYSTEM_PROMPT,
+                        system_instruction=system_prompt,
                         response_mime_type="application/json",
                         temperature=0.3,
                     ),
@@ -123,7 +172,7 @@ def call_gemini(user_prompt: str) -> str:
     return ""
 
 
-def call_openai(user_prompt: str) -> str:
+def call_openai(user_prompt: str, system_prompt: str = SYSTEM_PROMPT) -> str:
     from openai import OpenAI
 
     api_key = os.getenv("OPENAI_API_KEY")
@@ -136,7 +185,7 @@ def call_openai(user_prompt: str) -> str:
     response = client.chat.completions.create(
         model=model,
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
         response_format={"type": "json_object"},
@@ -145,7 +194,9 @@ def call_openai(user_prompt: str) -> str:
     return response.choices[0].message.content or ""
 
 
-def build_mock_digest(candidates_by_domain: dict[str, Any], date_str: str) -> dict[str, Any]:
+def build_mock_digest(
+    candidates_by_domain: dict[str, Any], date_str: str, lang: str = "zh"
+) -> dict[str, Any]:
     """Build a deterministic sample digest (1 practice item per domain) without LLM."""
     domains_out: dict[str, list[dict[str, Any]]] = {}
 
@@ -156,22 +207,38 @@ def build_mock_digest(candidates_by_domain: dict[str, Any], date_str: str) -> di
             domains_out[domain_key] = []
             continue
         entry = entries[0]
-        domains_out[domain_key] = [
-            {
-                "id": f"{date_str}-{domain_key}-01",
-                "headline": entry["title"][:12],
-                "sentence": entry["title"][:25],
-                "summary": (
-                    entry["summary"]
-                    or "（mock 模式：尚未调用 LLM 生成约 200 字纯中文总结。）"
-                ),
-                "coach_tip": "朗读时语速平稳，逗号处自然停顿半拍，注意关键字吐字清晰。",
-                "sources": [{"name": entry["source"], "url": entry["url"]}],
-            }
-        ]
+        if lang == "ja":
+            domains_out[domain_key] = [
+                {
+                    "id": f"{date_str}-{domain_key}-01",
+                    "headline": entry["title"][:15],
+                    "sentence": entry["title"][:36],
+                    "summary": (
+                        entry["summary"]
+                        or "（mockモード：LLMによる約250文字の要約はまだ生成されていません。）"
+                    ),
+                    "coach_tip": "句読点で軽くポーズを置き、長音と促音の長さを意識して読んでみましょう。",
+                    "sources": [{"name": entry["source"], "url": entry["url"]}],
+                }
+            ]
+        else:
+            domains_out[domain_key] = [
+                {
+                    "id": f"{date_str}-{domain_key}-01",
+                    "headline": entry["title"][:12],
+                    "sentence": entry["title"][:25],
+                    "summary": (
+                        entry["summary"]
+                        or "（mock 模式：尚未调用 LLM 生成约 200 字纯中文总结。）"
+                    ),
+                    "coach_tip": "朗读时语速平稳，逗号处自然停顿半拍，注意关键字吐字清晰。",
+                    "sources": [{"name": entry["source"], "url": entry["url"]}],
+                }
+            ]
 
     return {
         "date": date_str,
+        "lang": lang,
         "version": 2,
         "mode": "mock",
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -183,17 +250,19 @@ def curate_daily_digest(
     candidates_by_domain: dict[str, Any],
     date_str: str,
     mock: bool = False,
+    lang: str = "zh",
 ) -> dict[str, Any]:
     if mock:
-        return build_mock_digest(candidates_by_domain, date_str)
+        return build_mock_digest(candidates_by_domain, date_str, lang=lang)
 
     provider = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
-    user_prompt = build_user_prompt(candidates_by_domain, date_str)
+    system_prompt = SYSTEM_PROMPT_JA if lang == "ja" else SYSTEM_PROMPT
+    user_prompt = build_user_prompt(candidates_by_domain, date_str, lang=lang)
 
     if provider == "gemini":
-        raw = call_gemini(user_prompt)
+        raw = call_gemini(user_prompt, system_prompt=system_prompt)
     elif provider == "openai":
-        raw = call_openai(user_prompt)
+        raw = call_openai(user_prompt, system_prompt=system_prompt)
     else:
         raise ValueError(f"Unsupported LLM_PROVIDER: {provider} (use 'gemini' or 'openai')")
 
@@ -201,6 +270,7 @@ def curate_daily_digest(
 
     return {
         "date": date_str,
+        "lang": lang,
         "version": 2,
         "mode": provider,
         "generated_at": datetime.now(timezone.utc).isoformat(),

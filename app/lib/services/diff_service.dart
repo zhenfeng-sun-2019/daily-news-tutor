@@ -198,11 +198,31 @@ class DiffService {
     return sb.toString();
   }
 
-  static String normalize(String input) {
-    return toSimplified(input).toLowerCase().replaceAll(_ignorable, '').trim();
+  static String katakanaToHiragana(String input) {
+    final sb = StringBuffer();
+    for (final rune in input.runes) {
+      if (rune >= 0x30A1 && rune <= 0x30F6) {
+        sb.writeCharCode(rune - 0x60);
+      } else if (rune >= 0xFF10 && rune <= 0xFF19) {
+        sb.writeCharCode(rune - 0xFEE0);
+      } else if (rune >= 0xFF21 && rune <= 0xFF3A) {
+        sb.writeCharCode(rune - 0xFEE0);
+      } else if (rune >= 0xFF41 && rune <= 0xFF5A) {
+        sb.writeCharCode(rune - 0xFEE0);
+      } else {
+        sb.writeCharCode(rune);
+      }
+    }
+    return sb.toString();
   }
 
-  static bool isHomophone(String a, String b) {
+  static String normalize(String input, {String lang = 'zh'}) {
+    final base = lang == 'ja' ? katakanaToHiragana(input) : toSimplified(input);
+    return base.toLowerCase().replaceAll(_ignorable, '').trim();
+  }
+
+  static bool isHomophone(String a, String b, {String lang = 'zh'}) {
+    if (lang != 'zh') return false;
     if (a == b || !_cjk.hasMatch(a) || !_cjk.hasMatch(b)) return false;
     final ga = _homophoneMap[a];
     final gb = _homophoneMap[b];
@@ -213,10 +233,11 @@ class DiffService {
     required String title,
     required String body,
     required String transcript,
+    String lang = 'zh',
   }) {
     final combinedRef = body.isNotEmpty ? '$title\n$body' : title;
-    final refClean = normalize(combinedRef);
-    final hypClean = normalize(transcript);
+    final refClean = normalize(combinedRef, lang: lang);
+    final hypClean = normalize(transcript, lang: lang);
     final a = refClean.runes.map(String.fromCharCode).toList();
     final b = hypClean.runes.map(String.fromCharCode).toList();
 
@@ -316,7 +337,7 @@ class DiffService {
       } else if (op.type == 'sub') {
         final refC = op.ref ?? '';
         final hypC = op.hyp ?? '';
-        if (isHomophone(refC, hypC)) {
+        if (isHomophone(refC, hypC, lang: lang)) {
           okCount++;
           homCount++;
           push(DiffToken(kind: DiffKind.homophone, displayChar: display, heardChar: hypC));
@@ -358,7 +379,7 @@ class DiffService {
       titleTokens: titleTokens,
       bodyTokens: bodyTokens,
       issues: issues,
-      rawTranscript: toSimplified(transcript.trim()),
+      rawTranscript: lang == 'ja' ? transcript.trim() : toSimplified(transcript.trim()),
     );
   }
 }

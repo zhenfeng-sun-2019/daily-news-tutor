@@ -8,34 +8,35 @@ class DigestService {
   static const String _branch = 'data';
   static const String _host = 'raw.githubusercontent.com';
 
-  static Uri buildDataUri(String relativePath) {
+  static Uri buildDataUri(String relativePath, {String lang = 'zh'}) {
     final ts = DateTime.now().millisecondsSinceEpoch.toString();
+    final prefix = lang == 'ja' ? 'data/ja' : 'data';
     return Uri.https(
       _host,
-      '/$_owner/$_repo/$_branch/data/$relativePath',
+      '/$_owner/$_repo/$_branch/$prefix/$relativePath',
       {'t': ts},
     );
   }
 
-  static String buildDataUrl(String relativePath) {
-    return buildDataUri(relativePath).toString();
+  static String buildDataUrl(String relativePath, {String lang = 'zh'}) {
+    return buildDataUri(relativePath, lang: lang).toString();
   }
 
-  Future<NewsDigest> fetchLatestDigest() async {
+  Future<NewsDigest> fetchLatestDigest({String lang = 'zh'}) async {
     final res = await http
-        .get(buildDataUri('latest.json'))
+        .get(buildDataUri('latest.json', lang: lang))
         .timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {
-      throw Exception('HTTP ${res.statusCode}：无法读取 latest.json');
+      throw Exception('HTTP ${res.statusCode}：无法读取 latest.json（lang=$lang）');
     }
     final decoded = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     return NewsDigest.fromJson(decoded);
   }
 
-  Future<DomainTimings?> fetchTimings(String relativePath) async {
+  Future<DomainTimings?> fetchTimings(String relativePath, {String lang = 'zh'}) async {
     try {
       final res = await http
-          .get(buildDataUri(relativePath))
+          .get(buildDataUri(relativePath, lang: lang))
           .timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) return null;
       final decoded = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
@@ -45,12 +46,12 @@ class DigestService {
     }
   }
 
-  Future<DebugRawDigest> fetchDebugRaw() async {
+  Future<DebugRawDigest> fetchDebugRaw({String lang = 'zh'}) async {
     final res = await http
-        .get(buildDataUri('debug_raw.json'))
+        .get(buildDataUri('debug_raw.json', lang: lang))
         .timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {
-      throw Exception('HTTP ${res.statusCode}：暂未找到 debug_raw.json');
+      throw Exception('HTTP ${res.statusCode}：暂未找到 debug_raw.json（lang=$lang）');
     }
     final decoded = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     return DebugRawDigest.fromJson(decoded);

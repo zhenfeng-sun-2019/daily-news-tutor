@@ -1,4 +1,4 @@
-"""Entry point for daily-news-tutor V1 content pipeline."""
+"""Entry point for daily-news-tutor content pipeline (zh & ja)."""
 
 from __future__ import annotations
 
@@ -14,9 +14,7 @@ from curate_ai import curate_daily_digest
 from fetch_rss import fetch_all_candidates
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-CONFIG_PATH = ROOT_DIR / "config" / "sources.yaml"
 DATA_DIR = ROOT_DIR / "data"
-ARCHIVE_DIR = DATA_DIR / "archive"
 
 
 def write_json(path: Path, payload: dict) -> None:
@@ -49,25 +47,30 @@ def build_debug_raw(candidates: dict, date_str: str) -> dict:
 def main() -> None:
     load_dotenv(ROOT_DIR / ".env")
 
-    parser = argparse.ArgumentParser(description="Generate daily Chinese news digest + 1 shadowing lesson.")
+    parser = argparse.ArgumentParser(description="Generate daily Chinese/Japanese news digest + shadowing lessons.")
     parser.add_argument("--date", default=datetime.now(timezone.utc).strftime("%Y-%m-%d"), help="UTC date (YYYY-MM-DD)")
+    parser.add_argument("--lang", choices=["zh", "ja"], default="zh", help="Language pipeline to run (zh or ja).")
     parser.add_argument("--mock", action="store_true", help="Skip LLM API call and generate a mock digest from live RSS.")
     args = parser.parse_args()
 
-    print(f"[info] Starting pipeline for {args.date} (mock={args.mock})")
-    candidates = fetch_all_candidates(CONFIG_PATH)
-    digest = curate_daily_digest(candidates, date_str=args.date, mock=args.mock)
+    config_path = ROOT_DIR / "config" / ("sources_ja.yaml" if args.lang == "ja" else "sources.yaml")
+    out_dir = (DATA_DIR / "ja") if args.lang == "ja" else DATA_DIR
+    archive_dir = out_dir / "archive"
+
+    print(f"[info] Starting pipeline for {args.date} (lang={args.lang}, mock={args.mock})")
+    candidates = fetch_all_candidates(config_path)
+    digest = curate_daily_digest(candidates, date_str=args.date, mock=args.mock, lang=args.lang)
 
     if args.mock:
         digest = attach_practice_audio_stub(digest)
     else:
-        digest = generate_practice_audio(digest, DATA_DIR)
+        digest = generate_practice_audio(digest, out_dir, lang=args.lang)
 
     validate_digest(digest)
 
-    latest_path = DATA_DIR / "latest.json"
-    archive_path = ARCHIVE_DIR / f"{args.date}.json"
-    debug_raw_path = DATA_DIR / "debug_raw.json"
+    latest_path = out_dir / "latest.json"
+    archive_path = archive_dir / f"{args.date}.json"
+    debug_raw_path = out_dir / "debug_raw.json"
 
     write_json(latest_path, digest)
     write_json(archive_path, digest)
