@@ -395,6 +395,56 @@
       border-radius: 4px;
       padding: 1px 3px;
       font-weight: 600;
+      cursor: pointer;
+      transition: box-shadow 0.12s ease, transform 0.12s ease;
+    }
+    .d-sub:hover, .d-sub.selected {
+      box-shadow: 0 0 0 2px var(--danger);
+    }
+    .asr-diff-title {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.75;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .asr-diff-body {
+      font-size: 15.5px;
+      line-height: 2.0;
+    }
+    .asr-detail-card {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--text);
+    }
+    .asr-detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .asr-detail-pair {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .asr-detail-pair .target { color: var(--accent); }
+    .asr-detail-pair .heard { color: var(--danger); }
+    .asr-detail-ctx {
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .asr-detail-close {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
     }
     .d-heard {
       font-size: 11px;
@@ -482,6 +532,10 @@
       background: var(--danger-soft);
       color: var(--danger);
       border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
+      cursor: pointer;
+    }
+    .issue-chip:hover, .issue-chip.selected {
+      box-shadow: 0 0 0 1.5px var(--danger);
     }
     .asr-raw {
       margin-top: 8px;
@@ -686,9 +740,8 @@
         <span class="pitch-title">本地语音识别 · 逐字发音纠错（Whisper small）</span>
         <div class="pitch-controls">
           <select id="asrModalScope" title="选择对比范围">
-            <option value="sentence">仅标题句</option>
-            <option value="summary_head">总结片段（自动）</option>
-            <option value="full">整段全文</option>
+            <option value="full">全文（含题目）</option>
+            <option value="sentence">仅题目句</option>
           </select>
           <button class="ghost" id="asrModalClose">收起</button>
         </div>
@@ -697,6 +750,7 @@
       <div class="asr-progress-wrap" id="asrModalProgressWrap" hidden><div class="asr-progress-fill" id="asrModalProgressFill"></div></div>
       <div class="pitch-metrics" id="asrModalMetrics"></div>
       <div class="asr-diff" id="asrModalDiff" hidden></div>
+      <div class="asr-detail-card" id="asrModalDetail" hidden></div>
       <details class="asr-raw" id="asrModalRaw" hidden></details>
       <div class="pitch-note" id="asrModalNote"></div>
     </div>
@@ -2080,8 +2134,11 @@
       if (activeAsrDomainKey !== domainKey) return;
       const metricsEl = document.getElementById("asrModalMetrics");
       const diffEl = document.getElementById("asrModalDiff");
+      const detailEl = document.getElementById("asrModalDetail");
       const rawEl = document.getElementById("asrModalRaw");
       const noteEl = document.getElementById("asrModalNote");
+
+      if (detailEl) { detailEl.hidden = true; detailEl.innerHTML = ""; }
 
       const refClean = normalizeForCharDiff(refText);
       const hypClean = normalizeForCharDiff(hypText);
@@ -2089,17 +2146,27 @@
 
       const ops = computeCharDiffOps(refClean, hypClean);
       let okCount = 0, subCount = 0, delCount = 0, insCount = 0;
-      // Re-inject original punctuation from refText so the diff reads like clean prose
       const subNotes = [];
       let homCount = 0;
-      const htmlParts = [];
+      const titleParts = [];
+      const bodyParts = [];
+      let inBody = scope === "sentence" ? false : !String(refText || "").includes("\n");
       const refRawChars = Array.from(String(refText || ""));
       let rawCursor = 0;
       const isIgnorable = (ch) => /[\s\p{P}\p{S}]/u.test(ch);
+      const pushPart = (chunk) => {
+        if (inBody) bodyParts.push(chunk);
+        else titleParts.push(chunk);
+      };
 
       const flushPunct = () => {
         while (rawCursor < refRawChars.length && isIgnorable(refRawChars[rawCursor])) {
-          htmlParts.push(escapeHtml(refRawChars[rawCursor]));
+          const ch = refRawChars[rawCursor];
+          if (ch === "\n") {
+            inBody = true;
+          } else {
+            pushPart(escapeHtml(ch));
+          }
           rawCursor++;
         }
       };
@@ -2107,27 +2174,33 @@
       for (const op of ops) {
         if (op.type === "ins") {
           insCount++;
-          htmlParts.push(`<span class="d-ins" title="多读/识别冗余">${escapeHtml(op.hyp)}</span>`);
+          pushPart(`<span class="d-ins" title="多读/识别冗余">${escapeHtml(op.hyp)}</span>`);
           continue;
         }
         flushPunct();
+        const curRawIdx = rawCursor;
         const displayChar = rawCursor < refRawChars.length ? refRawChars[rawCursor++] : op.ref;
         if (op.type === "eq") {
           okCount++;
-          htmlParts.push(`<span class="d-ok">${escapeHtml(displayChar)}</span>`);
+          pushPart(`<span class="d-ok">${escapeHtml(displayChar)}</span>`);
         } else if (op.type === "sub") {
           if (isSamePinyinHomophone(op.ref, op.hyp)) {
             okCount++;
             homCount++;
-            htmlParts.push(`<span class="d-hom" title="同音字（识别为「${escapeHtml(op.hyp)}」，已忽略）">${escapeHtml(displayChar)}</span>`);
+            pushPart(`<span class="d-hom" title="同音字（识别为「${escapeHtml(op.hyp)}」，已忽略）">${escapeHtml(displayChar)}</span>`);
           } else {
+            const issueIdx = subNotes.length;
             subCount++;
-            subNotes.push({ ref: op.ref, hyp: op.hyp });
-            htmlParts.push(`<span class="d-sub" title="模型听到「${escapeHtml(op.hyp)}」">${escapeHtml(displayChar)}</span>`);
+            const ctxStart = Math.max(0, curRawIdx - 5);
+            const ctxEnd = Math.min(refRawChars.length, curRawIdx + 6);
+            const ctxSnippet = refRawChars.slice(ctxStart, ctxEnd).join("").replace(/\n+/g, " ");
+            const sectionLabel = inBody ? "正文总结" : "题目句";
+            subNotes.push({ ref: displayChar, hyp: op.hyp, ctx: ctxSnippet, section: sectionLabel });
+            pushPart(`<span class="d-sub" role="button" tabindex="0" data-issue-idx="${issueIdx}" title="点击查看具体说明">${escapeHtml(displayChar)}</span>`);
           }
         } else if (op.type === "del") {
           delCount++;
-          htmlParts.push(`<span class="d-del" title="可能漏读">${escapeHtml(displayChar)}</span>`);
+          pushPart(`<span class="d-del" title="可能漏读">${escapeHtml(displayChar)}</span>`);
         }
       }
       flushPunct();
@@ -2138,7 +2211,7 @@
       if (acc >= 92) { praise = "很稳，吐字很清楚"; scoreCls = "good"; }
       else if (acc >= 80) { praise = "整体清晰，留意标红字"; scoreCls = "warn"; }
 
-      const scopeLabel = scope === "sentence" ? "仅标题句" : (scope === "summary_head" ? "总结片段" : "整段全文");
+      const scopeLabel = scope === "sentence" ? "仅题目句" : "全文（含题目）";
       const metaBits = [`读对 ${okCount}/${refClean.length} 字`];
       if (subCount > 0) metaBits.push(`疑似读偏 ${subCount}`);
       if (delCount > 0) metaBits.push(`漏读 ${delCount}`);
@@ -2146,8 +2219,39 @@
       if (homCount > 0) metaBits.push(`同音忽略 ${homCount}`);
 
       const issuesHtml = subNotes.length
-        ? `<div class="asr-issues"><span class="asr-issues-title">重点核对：</span>${subNotes.slice(0, 10).map(n => `<span class="issue-chip">${escapeHtml(n.ref)} → ${escapeHtml(n.hyp)}</span>`).join("")}</div>`
+        ? `<div class="asr-issues"><span class="asr-issues-title">点击核对：</span>${subNotes.slice(0, 12).map((n, idx) => `<span class="issue-chip" role="button" tabindex="0" data-issue-idx="${idx}">${escapeHtml(n.ref)} → ${escapeHtml(n.hyp)}</span>`).join("")}</div>`
         : "";
+
+      const showIssueDetail = (idx) => {
+        const info = subNotes[idx];
+        if (!info || !detailEl) return;
+        const modalPanel = document.getElementById("asrModalPanel");
+        if (modalPanel) {
+          modalPanel.querySelectorAll("[data-issue-idx]").forEach(el => {
+            el.classList.toggle("selected", Number(el.dataset.issueIdx) === idx);
+          });
+        }
+        const safeRef = escapeHtml(info.ref);
+        const safeHyp = escapeHtml(info.hyp);
+        const isAscii = /[a-z0-9]/i.test(info.ref) || /[a-z0-9]/i.test(info.hyp);
+        const reasonHint = isAscii
+          ? "英文或数字拼读可能略快，也可能是本地模型对专有名词的识别差异。"
+          : "可能是声母、韵母或声调略有偏差，也可能是本地模型对生僻字、专有名词或连读的误听。";
+        detailEl.innerHTML = `
+          <div class="asr-detail-head">
+            <span class="asr-detail-pair">原字 <span class="target">「${safeRef}」</span> → 模型听到 <span class="heard">「${safeHyp}」</span></span>
+            <button class="ghost asr-detail-close" id="asrDetailCloseBtn">收起说明</button>
+          </div>
+          <div class="asr-detail-ctx">位置：${escapeHtml(info.section)} · 上下文：「…${escapeHtml(info.ctx)}…」</div>
+          <div>${reasonHint}建议点底部「回放录音」再听一遍这个位置确认。</div>
+        `;
+        detailEl.hidden = false;
+        const closeBtn = document.getElementById("asrDetailCloseBtn");
+        if (closeBtn) closeBtn.addEventListener("click", () => {
+          detailEl.hidden = true;
+          if (modalPanel) modalPanel.querySelectorAll("[data-issue-idx].selected").forEach(el => el.classList.remove("selected"));
+        });
+      };
 
       if (metricsEl) {
         metricsEl.innerHTML = `
@@ -2162,10 +2266,24 @@
           </div>
           ${issuesHtml}
         `;
+        metricsEl.querySelectorAll("[data-issue-idx]").forEach(el => {
+          const open = () => showIssueDetail(Number(el.dataset.issueIdx));
+          el.addEventListener("click", open);
+          el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+        });
       }
       if (diffEl) {
         diffEl.hidden = false;
-        diffEl.innerHTML = htmlParts.join("");
+        if (scope === "sentence" || !bodyParts.length) {
+          diffEl.innerHTML = `<div class="asr-diff-title">${(titleParts.length ? titleParts : bodyParts).join("")}</div>`;
+        } else {
+          diffEl.innerHTML = `<div class="asr-diff-title">${titleParts.join("")}</div><div class="asr-diff-body">${bodyParts.join("")}</div>`;
+        }
+        diffEl.querySelectorAll("[data-issue-idx]").forEach(el => {
+          const open = () => showIssueDetail(Number(el.dataset.issueIdx));
+          el.addEventListener("click", open);
+          el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+        });
       }
       if (rawEl) {
         rawEl.hidden = false;
@@ -2173,7 +2291,7 @@
         rawEl.innerHTML = `<summary>展开查看本地模型听到的原文</summary><div class="asr-raw-text">${escapeHtml(simHyp || "（空）")}</div>`;
       }
       if (noteEl) {
-        noteEl.textContent = "图例：红底＝疑似读偏；灰色删除线＝漏读；虚线底＝同音字（已忽略）；橙字＝多字。";
+        noteEl.textContent = "图例：红底＝疑似读偏（点击查看说明）；灰色删除线＝漏读；虚线底＝同音字（已忽略）；橙字＝多字。";
       }
     }
 
@@ -2197,6 +2315,8 @@
       let settled = false;
       backdrop.hidden = false;
       if (diffEl) diffEl.hidden = true;
+      const detailEl = document.getElementById("asrModalDetail");
+      if (detailEl) { detailEl.hidden = true; detailEl.innerHTML = ""; }
       if (rawEl) rawEl.hidden = true;
       if (metricsEl) metricsEl.innerHTML = "";
       if (noteEl) noteEl.textContent = "音频全程只在本机内存中处理，不会上传。";
@@ -2206,81 +2326,20 @@
         await ensureTimingsLoaded(domainKey);
         if (myRunId !== asrRunId) return;
         const sentenceEnd = getSentenceEndSec(domainKey);
-        let scope = forcedScope || asrScopeMap[domainKey];
-        if (!scope) {
-          if (sentenceEnd && sentenceEnd >= 1.2 && rec.durationSec <= sentenceEnd * 1.65) {
-            scope = "sentence";
-          } else if (!item.summary) {
-            scope = "sentence";
-          } else {
-            scope = "full";
-          }
-        }
+        let scope = forcedScope || asrScopeMap[domainKey] || (item.summary ? "full" : "sentence");
+        if (scope === "summary_head") scope = "full";
+        if (!item.summary) scope = "sentence";
         asrScopeMap[domainKey] = scope;
         if (scopeSel) scopeSel.value = scope;
 
-        function buildSummaryPrefixes(summaryText) {
-          if (!summaryText) return [];
-          const parts = summaryText.match(/[^。！？]+[。！？]?/g) || [summaryText];
-          const prefixes = [];
-          let acc = "";
-          for (const p of parts) {
-            acc += p;
-            if (acc.trim()) prefixes.push(acc.trim());
-          }
-          return prefixes;
-        }
-        function pickRefText(sc, hypText = "") {
+        function pickRefText(sc) {
           if (sc === "sentence") return item.sentence || "";
-          if (sc === "summary_head" && item.summary) {
-            const prefixes = buildSummaryPrefixes(item.summary);
-            if (!prefixes.length) return item.summary;
-            if (!hypText) return prefixes[0];
-            const hypC = normalizeForCharDiff(hypText);
-            // Choose the summary sentence boundary whose length & overlap best fits what was read
-            let bestTxt = prefixes[0];
-            let bestScore = -1;
-            for (const cand of prefixes) {
-              const refC = normalizeForCharDiff(cand);
-              if (!refC) continue;
-              const ops = computeCharDiffOps(refC, hypC);
-              const eq = ops.filter(o => o.type === "eq").length;
-              const score = eq / Math.max(refC.length, hypC.length, 1);
-              if (score > bestScore) {
-                bestScore = score;
-                bestTxt = cand;
-              }
-            }
-            return bestTxt;
-          }
-          return [item.sentence, item.summary].filter(Boolean).join("");
+          return [item.sentence, item.summary].filter(Boolean).join("\n");
         }
-        function chooseBestScope(hypText) {
-          if (forcedScope) return forcedScope;
-          const hypC = normalizeForCharDiff(hypText);
-          if (!hypC || !item.summary) return "sentence";
-          const cand = [
-            { sc: "sentence", txt: pickRefText("sentence", hypText) },
-            { sc: "summary_head", txt: pickRefText("summary_head", hypText) },
-            { sc: "full", txt: pickRefText("full", hypText) }
-          ];
-          let best = cand[0].sc;
-          let bestScore = -1;
-          for (const c of cand) {
-            const refC = normalizeForCharDiff(c.txt);
-            if (!refC) continue;
-            // Always prefer matching the actual read sentence span over counting unread sentences as omissions
-            const ops = computeCharDiffOps(refC, hypC);
-            const eq = ops.filter(o => o.type === "eq").length;
-            const score = eq / Math.max(refC.length, hypC.length, 1);
-            if (score > bestScore) {
-              bestScore = score;
-              best = c.sc;
-            }
-          }
-          return best;
+        function chooseBestScope() {
+          if (forcedScope) return forcedScope === "sentence" ? "sentence" : "full";
+          return item.summary ? "full" : "sentence";
         }
-        const refText = pickRefText(scope);
 
         const selectedModel = ASR_MODEL_ID;
         asrModelId = selectedModel;
