@@ -238,6 +238,73 @@
       color: var(--muted);
       margin-left: auto;
     }
+    .pitch-panel {
+      margin: 10px 0 12px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--pill) 65%, var(--card));
+    }
+    .pitch-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .pitch-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .pitch-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .pitch-controls select, .pitch-controls button {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .pitch-canvas-wrap {
+      width: 100%;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .pitch-canvas {
+      display: block;
+      width: 100%;
+      height: 156px;
+    }
+    .pitch-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .metric-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-pill span {
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .pitch-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
     .tok {
       border-radius: 4px;
       transition: background-color 0.08s ease, box-shadow 0.08s ease;
@@ -457,6 +524,8 @@
     let recMeterRaf = null;
     let activeRecPlayKey = null;
     let activeRecPlayBtn = null;
+    let refAudioBufferCache = {}; // domainKey -> AudioBuffer
+    let pitchScopeMap = {}; // domainKey -> "sentence" | "full" 
 
     function buildUrl(filename) {
       const cacheBust = `?t=${Date.now()}`;
@@ -808,9 +877,11 @@
       const hasRec = Boolean(recordings[domainKey]);
       const playBtn = document.getElementById(`recPlay-${domainKey}`);
       const clearBtn = document.getElementById(`recClear-${domainKey}`);
+      const compareBtn = document.getElementById(`recCompare-${domainKey}`);
       const timerEl = document.getElementById(`recTimer-${domainKey}`);
       if (playBtn) playBtn.disabled = !hasRec;
       if (clearBtn) clearBtn.disabled = !hasRec;
+      if (compareBtn) compareBtn.disabled = !hasRec || !(domainItemsMap[domainKey] && domainItemsMap[domainKey].audioUrl);
       if (timerEl && recDomainKey !== domainKey) {
         timerEl.textContent = hasRec ? formatDuration(recordings[domainKey].durationSec) : "00:00";
       }
@@ -922,6 +993,9 @@
           const url = URL.createObjectURL(blob);
           recordings[domainKey] = { url, blob, durationSec };
           setRecStatus(domainKey, `已录制 ${formatDuration(durationSec)}`);
+          if (durationSec >= 0.8 && domainItemsMap[domainKey] && domainItemsMap[domainKey].audioUrl) {
+            runPitchComparison(domainKey, { auto: true });
+          }
         } else {
           setRecStatus(domainKey, "未录到声音，请重试。", true);
         }
@@ -985,6 +1059,8 @@
         URL.revokeObjectURL(recordings[domainKey].url);
       }
       delete recordings[domainKey];
+      const panel = document.getElementById(`pitchPanel-${domainKey}`);
+      if (panel) panel.hidden = true;
       setRecStatus(domainKey, "");
       updateRecButtonsUI(domainKey);
     }
@@ -998,17 +1074,469 @@
       recordings = {};
     }
 
+    function getSentenceEndSec(domainKey) {
+      const item = domainItemsMap[domainKey];
+      const timings = timingsCache[domainKey];
+      const events = timings && timings.normal && Array.isArray(timings.normal.events)
+        ? timings.normal.events
+        : [];
+      if (!item || !item.sentence || !events.length) return null;
+      const { nextIdx } = buildCharTimeline(item.sentence, events, 0);
+      if (nextIdx > 0 && nextIdx < events.length) {
+        return Number(events[nextIdx].t || 0);
+      }
+      if (nextIdx > 0) {
+        const last = events[nextIdx - 1];
+        return Number(last.t || 0) + Number(last.d || 0.2);
+      }
+      return null;
+    }
+
+    async function decodeAudioBuffer(arrayBuffer) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) throw new Error("浏览器不支持 AudioContext 解码");
+      const ctx = new AudioCtx();
+      try {
+        return await ctx.decodeAudioData(arrayBuffer.slice(0));
+      } finally {
+        ctx.close().catch(() => {});
+      }
+    }
+
+    async function getRefAudioBuffer(domainKey) {
+      if (refAudioBufferCache[domainKey]) return refAudioBufferCache[domainKey];
+      const item = domainItemsMap[domainKey];
+      if (!item || !item.audioUrl) throw new Error("未找到参考音频");
+      const res = await fetch(buildUrl(item.audioUrl));
+      if (!res.ok) throw new Error(`读取参考音频失败（HTTP ${res.status}）`);
+      const buf = await res.arrayBuffer();
+      const decoded = await decodeAudioBuffer(buf);
+      refAudioBufferCache[domainKey] = decoded;
+      return decoded;
+    }
+
+    function detectPitchYin(samples, offset, winLen, sr, minHz, maxHz) {
+      const minLag = Math.max(2, Math.floor(sr / maxHz));
+      const maxLag = Math.min(Math.floor(winLen / 2), Math.floor(sr / minHz));
+      if (maxLag <= minLag + 2) return null;
+
+      const diff = new Float32Array(maxLag + 1);
+      for (let tau = minLag; tau <= maxLag; tau++) {
+        let sum = 0;
+        const limit = winLen - tau;
+        for (let i = 0; i < limit; i++) {
+          const d = samples[offset + i] - samples[offset + i + tau];
+          sum += d * d;
+        }
+        diff[tau] = sum;
+      }
+
+      const cmndf = new Float32Array(maxLag + 1);
+      let runningSum = 0;
+      cmndf[0] = 1;
+      for (let tau = 1; tau <= maxLag; tau++) {
+        runningSum += diff[tau];
+        cmndf[tau] = runningSum > 0 ? (diff[tau] * tau) / runningSum : 1;
+      }
+
+      const threshold = 0.16;
+      let bestTau = -1;
+      for (let tau = minLag; tau <= maxLag; tau++) {
+        if (cmndf[tau] < threshold) {
+          while (tau + 1 <= maxLag && cmndf[tau + 1] < cmndf[tau]) tau++;
+          bestTau = tau;
+          break;
+        }
+      }
+      if (bestTau === -1) {
+        let minVal = Infinity;
+        for (let tau = minLag; tau <= maxLag; tau++) {
+          if (cmndf[tau] < minVal) {
+            minVal = cmndf[tau];
+            bestTau = tau;
+          }
+        }
+        if (minVal > 0.36) return null;
+      }
+
+      let refinedTau = bestTau;
+      if (bestTau > minLag && bestTau < maxLag) {
+        const s0 = cmndf[bestTau - 1];
+        const s1 = cmndf[bestTau];
+        const s2 = cmndf[bestTau + 1];
+        const denom = 2 * (s0 - 2 * s1 + s2);
+        if (Math.abs(denom) > 1e-6) {
+          refinedTau = bestTau + (s0 - s2) / denom;
+        }
+      }
+      const hz = sr / refinedTau;
+      return (hz >= minHz && hz <= maxHz) ? hz : null;
+    }
+
+    function medianOf(arr) {
+      if (!arr.length) return 0;
+      const s = arr.slice().sort((a, b) => a - b);
+      const mid = s.length >> 1;
+      return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    }
+
+    function smoothMedian3(values) {
+      const out = values.slice();
+      for (let i = 1; i < values.length - 1; i++) {
+        const w = [values[i - 1], values[i], values[i + 1]].filter(v => v !== null);
+        if (values[i] !== null && w.length === 3) {
+          out[i] = medianOf(w);
+        }
+      }
+      return out;
+    }
+
+    function extractPitchAndRhythm(audioBuffer, startSec = 0, endSec = null) {
+      const sr = audioBuffer.sampleRate;
+      const raw = audioBuffer.getChannelData(0);
+      const startSample = Math.max(0, Math.floor(startSec * sr));
+      const endSample = endSec === null
+        ? raw.length
+        : Math.min(raw.length, Math.floor(endSec * sr));
+      if (endSample - startSample < sr * 0.25) return null;
+
+      const winLen = Math.floor(sr * 0.04);
+      const hopSec = 0.02;
+      const hopLen = Math.max(1, Math.floor(sr * hopSec));
+      const frameRms = [];
+      const frameOffsets = [];
+      let maxRms = 0;
+
+      for (let off = startSample; off + winLen <= endSample; off += hopLen) {
+        let sum = 0;
+        for (let i = 0; i < winLen; i++) {
+          const v = raw[off + i];
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / winLen);
+        frameRms.push(rms);
+        frameOffsets.push(off);
+        if (rms > maxRms) maxRms = rms;
+      }
+      if (!frameRms.length || maxRms < 0.004) return null;
+
+      const rmsGate = Math.max(0.007, maxRms * 0.14);
+      let first = 0;
+      while (first < frameRms.length && frameRms[first] < rmsGate) first++;
+      let last = frameRms.length - 1;
+      while (last > first && frameRms[last] < rmsGate) last--;
+      if (last - first < 6) return null;
+
+      const spanFrames = last - first + 1;
+      let silentFrames = 0;
+      let pauseCount = 0;
+      let curGap = 0;
+      const minPauseFrames = Math.round(0.22 / hopSec);
+      const f0Raw = [];
+
+      for (let idx = first; idx <= last; idx++) {
+        const isVoiced = frameRms[idx] >= rmsGate;
+        if (!isVoiced) {
+          silentFrames++;
+          curGap++;
+          f0Raw.push(null);
+        } else {
+          if (curGap >= minPauseFrames) pauseCount++;
+          curGap = 0;
+          f0Raw.push(detectPitchYin(raw, frameOffsets[idx], winLen, sr, 70, 450));
+        }
+      }
+
+      const f0Smooth = smoothMedian3(f0Raw);
+      const validHz = f0Smooth.filter(v => v !== null);
+      if (validHz.length < 4) return null;
+      const medF0 = medianOf(validHz);
+
+      const semitones = f0Smooth.map(hz => {
+        if (hz === null) return null;
+        const st = 12 * Math.log2(hz / medF0);
+        return Math.max(-10, Math.min(10, st));
+      });
+      const validSt = semitones.filter(v => v !== null);
+      const meanSt = validSt.reduce((a, b) => a + b, 0) / validSt.length;
+      const pitchStd = Math.sqrt(
+        validSt.reduce((acc, v) => acc + (v - meanSt) * (v - meanSt), 0) / validSt.length
+      );
+
+      return {
+        durationSec: spanFrames * hopSec,
+        pauseRatio: silentFrames / spanFrames,
+        pauseCount,
+        medianF0: medF0,
+        pitchStd,
+        semitones
+      };
+    }
+
+    function resampleCurve(values, targetLen = 120) {
+      const out = new Array(targetLen).fill(null);
+      if (!values.length) return out;
+      for (let i = 0; i < targetLen; i++) {
+        const pos = (i / (targetLen - 1)) * (values.length - 1);
+        const lo = Math.floor(pos);
+        const hi = Math.min(values.length - 1, lo + 1);
+        const frac = pos - lo;
+        const a = values[lo];
+        const b = values[hi];
+        if (a !== null && b !== null) out[i] = a + (b - a) * frac;
+        else if (a !== null && frac < 0.5) out[i] = a;
+        else if (b !== null && frac >= 0.5) out[i] = b;
+      }
+      return out;
+    }
+
+    function computeIntonationFit(refCurve, userCurve) {
+      const pairs = [];
+      for (let i = 0; i < Math.min(refCurve.length, userCurve.length); i++) {
+        if (refCurve[i] !== null && userCurve[i] !== null) {
+          pairs.push([refCurve[i], userCurve[i]]);
+        }
+      }
+      if (pairs.length < 10) return null;
+      let sumX = 0, sumY = 0, absErr = 0;
+      for (const [x, y] of pairs) {
+        sumX += x;
+        sumY += y;
+        absErr += Math.abs(x - y);
+      }
+      const meanX = sumX / pairs.length;
+      const meanY = sumY / pairs.length;
+      let num = 0, denX = 0, denY = 0;
+      for (const [x, y] of pairs) {
+        const dx = x - meanX;
+        const dy = y - meanY;
+        num += dx * dy;
+        denX += dx * dx;
+        denY += dy * dy;
+      }
+      const corr = (denX > 0 && denY > 0) ? num / Math.sqrt(denX * denY) : 0;
+      const mae = absErr / pairs.length;
+      // Blend contour shape correlation and semitone closeness into an intuitive 0-100 indicator
+      const corrScore = Math.max(0, Math.min(1, (corr + 0.2) / 1.0));
+      const maeScore = Math.max(0, Math.min(1, 1 - mae / 7));
+      return {
+        corr,
+        mae,
+        fitPct: Math.round((corrScore * 0.55 + maeScore * 0.45) * 100)
+      };
+    }
+
+    function drawPitchCurveOnCanvas(canvas, refCurve, userCurve) {
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(260, Math.round(rect.width || 620));
+      const height = 156;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const cs = getComputedStyle(document.documentElement);
+      const accent = cs.getPropertyValue("--accent").trim() || "#2563eb";
+      const danger = cs.getPropertyValue("--danger").trim() || "#dc2626";
+      const border = cs.getPropertyValue("--border").trim() || "#e6e8ec";
+      const muted = cs.getPropertyValue("--muted").trim() || "#667085";
+      const card = cs.getPropertyValue("--card").trim() || "#ffffff";
+
+      ctx.fillStyle = card;
+      ctx.fillRect(0, 0, width, height);
+
+      const padL = 36, padR = 14, padT = 26, padB = 22;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+      const yRange = 9; // -9 to +9 semitones
+      const toX = (i, n) => padL + (i / (n - 1)) * plotW;
+      const toY = (st) => padT + ((yRange - st) / (yRange * 2)) * plotH;
+
+      // Grid lines
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1;
+      ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillStyle = muted;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      [-6, 0, 6].forEach(val => {
+        const y = toY(val);
+        ctx.beginPath();
+        ctx.setLineDash(val === 0 ? [] : [4, 4]);
+        ctx.moveTo(padL, y);
+        ctx.lineTo(width - padR, y);
+        ctx.stroke();
+        ctx.fillText(val > 0 ? `+${val}` : String(val), padL - 6, y);
+      });
+      ctx.setLineDash([]);
+
+      // Time axis labels
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("0%", padL, height - 4);
+      ctx.textAlign = "right";
+      ctx.fillText("100%（归一化时长）", width - padR, height - 4);
+
+      const drawSeries = (curve, color, lineW, dashed) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineW;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.setLineDash(dashed ? [5, 3] : []);
+        ctx.beginPath();
+        let penDown = false;
+        for (let i = 0; i < curve.length; i++) {
+          const v = curve[i];
+          if (v === null) { penDown = false; continue; }
+          const x = toX(i, curve.length);
+          const y = toY(Math.max(-yRange, Math.min(yRange, v)));
+          if (!penDown) {
+            ctx.moveTo(x, y);
+            penDown = true;
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      };
+
+      drawSeries(refCurve, accent, 2.2, true);
+      drawSeries(userCurve, danger, 2.4, false);
+
+      // Legend
+      ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(padL, 12); ctx.lineTo(padL + 20, 12); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = muted;
+      ctx.fillText("标准播音", padL + 25, 12);
+
+      const lx = padL + 88;
+      ctx.strokeStyle = danger;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(lx, 12); ctx.lineTo(lx + 20, 12); ctx.stroke();
+      ctx.fillText("我的录音（半音相对中位音高）", lx + 25, 12);
+    }
+
+    async function runPitchComparison(domainKey, { auto = false, forcedScope = null } = {}) {
+      const rec = recordings[domainKey];
+      const item = domainItemsMap[domainKey];
+      const panel = document.getElementById(`pitchPanel-${domainKey}`);
+      const metricsEl = document.getElementById(`pitchMetrics-${domainKey}`);
+      const noteEl = document.getElementById(`pitchNote-${domainKey}`);
+      const scopeSel = document.getElementById(`pitchScope-${domainKey}`);
+      const canvas = document.getElementById(`pitchCanvas-${domainKey}`);
+      if (!rec || !item || !item.audioUrl || !panel || !canvas) return;
+
+      panel.hidden = false;
+      if (metricsEl) metricsEl.innerHTML = `<span class="audio-hint">正在本地分析音高与节奏…</span>`;
+      if (noteEl) noteEl.textContent = "全部计算均在浏览器本地完成，音频不会上传。";
+
+      try {
+        await ensureTimingsLoaded(domainKey);
+        const sentenceEnd = getSentenceEndSec(domainKey);
+
+        let scope = forcedScope || pitchScopeMap[domainKey];
+        if (!scope) {
+          if (sentenceEnd && sentenceEnd >= 1.2 && rec.durationSec <= sentenceEnd * 1.65) {
+            scope = "sentence";
+          } else {
+            scope = "full";
+          }
+        }
+        if (scope === "sentence" && !sentenceEnd) scope = "full";
+        pitchScopeMap[domainKey] = scope;
+        if (scopeSel) {
+          scopeSel.value = scope;
+          const sentOpt = scopeSel.querySelector('option[value="sentence"]');
+          if (sentOpt) sentOpt.disabled = !sentenceEnd;
+        }
+
+        const [refBuf, userBuf] = await Promise.all([
+          getRefAudioBuffer(domainKey),
+          decodeAudioBuffer(await rec.blob.arrayBuffer())
+        ]);
+
+        const refRes = scope === "sentence" && sentenceEnd
+          ? extractPitchAndRhythm(refBuf, 0, sentenceEnd)
+          : extractPitchAndRhythm(refBuf, 0, null);
+        const userRes = extractPitchAndRhythm(userBuf, 0, null);
+
+        if (!refRes || !userRes) {
+          if (metricsEl) {
+            metricsEl.innerHTML = `<span class="rec-status error">有效语音太短或音量偏低，没法提取稳定音高，请靠近麦克风再试一次。</span>`;
+          }
+          return;
+        }
+
+        const refCurve = resampleCurve(refRes.semitones, 120);
+        const userCurve = resampleCurve(userRes.semitones, 120);
+        drawPitchCurveOnCanvas(canvas, refCurve, userCurve);
+
+        const fit = computeIntonationFit(refCurve, userCurve);
+        const paceRatio = refRes.durationSec > 0 ? userRes.durationSec / refRes.durationSec : 1;
+        let paceHint = "节奏接近";
+        if (paceRatio > 1.22) paceHint = "偏慢";
+        else if (paceRatio < 0.82) paceHint = "偏快";
+
+        const pills = [
+          `<div class="metric-pill"><span>有效时长</span>${userRes.durationSec.toFixed(1)}s / 参考 ${refRes.durationSec.toFixed(1)}s（${paceHint}）</div>`,
+          `<div class="metric-pill"><span>停顿占比</span>${Math.round(userRes.pauseRatio * 100)}%（参考 ${Math.round(refRes.pauseRatio * 100)}%）</div>`,
+          `<div class="metric-pill"><span>音域起伏</span>${userRes.pitchStd.toFixed(1)} st（参考 ${refRes.pitchStd.toFixed(1)} st）</div>`
+        ];
+        if (fit) {
+          pills.unshift(`<div class="metric-pill"><span>语调趋势贴合</span>${fit.fitPct}%</div>`);
+        }
+        if (metricsEl) metricsEl.innerHTML = pills.join("");
+        if (noteEl) {
+          const scopeText = scope === "sentence" ? "当前按「仅标题句」对齐对比（可在右上切换整段）" : "当前按「整段全文」对齐对比";
+          noteEl.textContent = `${scopeText}；已按各自中位音高（你 ${Math.round(userRes.medianF0)} Hz / 播音 ${Math.round(refRes.medianF0)} Hz）归一化，不同声线也能看语调走向。指标仅供练习参考。`;
+        }
+      } catch (err) {
+        if (metricsEl) {
+          metricsEl.innerHTML = `<span class="rec-status error">本地对比失败：${escapeHtml(err && err.message ? err.message : "未知错误")}</span>`;
+        }
+        if (auto && noteEl) {
+          noteEl.textContent = "提示：若用 file:// 本地打开且遇到跨域/解码限制，可改用 localhost 服务打开。";
+        }
+      }
+    }
+
     function renderRecBar(domainKey) {
       const k = escapeHtml(domainKey);
       return `
         <div class="rec-bar">
           <button class="rec-btn" id="recBtn-${k}" data-rec-domain="${k}">● 录音跟读</button>
           <button id="recPlay-${k}" data-rec-play="${k}" data-label="▶ 回放录音" disabled>▶ 回放录音</button>
+          <button id="recCompare-${k}" data-rec-compare="${k}" disabled>📊 音高对比</button>
           <button class="ghost" id="recClear-${k}" data-rec-clear="${k}" disabled>🗑 清除</button>
           <div class="rec-meter" id="recMeter-${k}" aria-hidden="true"><div class="rec-meter-fill" id="recMeterFill-${k}"></div></div>
           <span class="rec-timer" id="recTimer-${k}">00:00</span>
           <span class="rec-status" id="recStatus-${k}"></span>
           <span class="rec-note">仅本地内存，不上传</span>
+        </div>
+        <div class="pitch-panel" id="pitchPanel-${k}" hidden>
+          <div class="pitch-head">
+            <span class="pitch-title">本地音高（F0）与节奏对比</span>
+            <div class="pitch-controls">
+              <select id="pitchScope-${k}" data-pitch-scope="${k}" title="选择对齐范围">
+                <option value="sentence">仅标题句</option>
+                <option value="full">整段全文</option>
+              </select>
+              <button class="ghost" data-pitch-close="${k}">收起</button>
+            </div>
+          </div>
+          <div class="pitch-canvas-wrap">
+            <canvas class="pitch-canvas" id="pitchCanvas-${k}"></canvas>
+          </div>
+          <div class="pitch-metrics" id="pitchMetrics-${k}"></div>
+          <div class="pitch-note" id="pitchNote-${k}"></div>
         </div>
       `;
     }
@@ -1020,8 +1548,20 @@
       app.querySelectorAll("[data-rec-play]").forEach(btn => {
         btn.addEventListener("click", () => playRecording(btn.dataset.recPlay, btn));
       });
+      app.querySelectorAll("[data-rec-compare]").forEach(btn => {
+        btn.addEventListener("click", () => runPitchComparison(btn.dataset.recCompare));
+      });
       app.querySelectorAll("[data-rec-clear]").forEach(btn => {
         btn.addEventListener("click", () => clearRecording(btn.dataset.recClear));
+      });
+      app.querySelectorAll("[data-pitch-scope]").forEach(sel => {
+        sel.addEventListener("change", () => runPitchComparison(sel.dataset.pitchScope, { forcedScope: sel.value }));
+      });
+      app.querySelectorAll("[data-pitch-close]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const panel = document.getElementById(`pitchPanel-${btn.dataset.pitchClose}`);
+          if (panel) panel.hidden = true;
+        });
       });
     }
 
@@ -1122,6 +1662,8 @@
 
       domainItemsMap = {};
       timingsCache = {};
+      refAudioBufferCache = {};
+      pitchScopeMap = {};
 
       const domainsMap = data.domains || {};
       const orderedKeys = [
@@ -1152,6 +1694,7 @@
         domainItemsMap[key] = {
           sentence,
           summary,
+          audioUrl: (item.audio && (item.audio.audio_url || item.audio.normal_url)) || null,
           timingsUrl: (item.audio && item.audio.timings_url) || null
         };
 
