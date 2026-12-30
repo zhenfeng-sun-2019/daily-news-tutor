@@ -2204,6 +2204,112 @@
       return String(modelId || "").includes("small") ? "whisper-small（约 250MB）" : "whisper-base（约 80MB）";
     }
 
+    let asrWorker = null;
+    let asrWorkerUrl = null;
+    let asrWorkerReqId = 0;
+    const asrWorkerCallbacks = new Map();
+
+    function getOrCreateAsrWorker() {
+      if (asrWorker) return asrWorker;
+      const src = `
+        let pipelinePromiseMap = {};
+        let transformersPromise = null;
+        async function loadTransformers() {
+          if (!transformersPromise) {
+            transformersPromise = import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+          }
+          return await transformersPromise;
+        }
+        self.onmessage = async (e) => {
+          const { id, type, modelId, audioData } = e.data || {};
+          if (type !== "transcribe") return;
+          try {
+            if (!pipelinePromiseMap[modelId]) {
+              pipelinePromiseMap[modelId] = (async () => {
+                const { pipeline } = await loadTransformers();
+                return await pipeline("automatic-speech-recognition", modelId, {
+                  device: "wasm",
+                  dtype: "q8",
+                  session_options: { graphOptimizationLevel: "basic" },
+                  progress_callback: (info) => {
+                    if (!info) return;
+                    self.postMessage({
+                      id,
+                      type: "progress",
+                      info: {
+                        status: info.status || "",
+                        file: info.file ? String(info.file) : "",
+                        progress: typeof info.progress === "number" ? info.progress : null
+                      }
+                    });
+                  }
+                });
+              })().catch((err) => {
+                delete pipelinePromiseMap[modelId];
+                throw err;
+              });
+            }
+            const transcriber = await pipelinePromiseMap[modelId];
+            self.postMessage({ id, type: "stage", stage: "infer" });
+            const result = await transcriber(audioData, {
+              language: "chinese",
+              task: "transcribe",
+              chunk_length_s: 30,
+              stride_length_s: 5
+            });
+            self.postMessage({ id, type: "result", text: result && result.text ? String(result.text) : "" });
+          } catch (err) {
+            self.postMessage({ id, type: "error", message: err && err.message ? err.message : String(err) });
+          }
+        };
+      `;
+      const blob = new Blob([src], { type: "text/javascript" });
+      asrWorkerUrl = URL.createObjectURL(blob);
+      asrWorker = new Worker(asrWorkerUrl, { type: "module" });
+      asrWorker.onmessage = (e) => {
+        const msg = e.data || {};
+        const cb = asrWorkerCallbacks.get(msg.id);
+        if (!cb) return;
+        if (msg.type === "progress") {
+          if (cb.onProgress) cb.onProgress(msg.info);
+        } else if (msg.type === "stage" && msg.stage === "infer") {
+          if (cb.onInferStart) cb.onInferStart();
+        } else if (msg.type === "result") {
+          asrWorkerCallbacks.delete(msg.id);
+          cb.resolve(msg.text || "");
+        } else if (msg.type === "error") {
+          asrWorkerCallbacks.delete(msg.id);
+          cb.reject(new Error(msg.message || "Worker 识别失败"));
+        }
+      };
+      asrWorker.onerror = (err) => {
+        const message = (err && err.message) || "后台识别线程异常";
+        for (const [id, cb] of asrWorkerCallbacks.entries()) {
+          asrWorkerCallbacks.delete(id);
+          cb.reject(new Error(message));
+        }
+        try { asrWorker.terminate(); } catch {}
+        asrWorker = null;
+      };
+      return asrWorker;
+    }
+
+    function runWhisperInWorker(modelId, audioData, onProgress, onInferStart) {
+      return new Promise((resolve, reject) => {
+        let worker;
+        try {
+          worker = getOrCreateAsrWorker();
+        } catch (err) {
+          reject(err);
+          return;
+        }
+        const id = ++asrWorkerReqId;
+        asrWorkerCallbacks.set(id, { resolve, reject, onProgress, onInferStart });
+        const transferBuf = audioData.buffer;
+        worker.postMessage({ id, type: "transcribe", modelId, audioData }, [transferBuf]);
+      });
+    }
+
     async function getLocalAsrPipeline(modelId, onProgress) {
       if (!asrPipelineMap[modelId]) {
         asrPipelineMap[modelId] = (async () => {
@@ -2457,17 +2563,20 @@
         setLoading(
           true,
           "正在加载本地语音模型…",
-          `${getModelShortLabel(selectedModel)}，首次加载后浏览器缓存，离线可用`,
+          `${getModelShortLabel(selectedModel)}，在后台线程运行，页面不会卡住`,
           null
         );
 
-        const transcriber = await getLocalAsrPipeline(selectedModel, (info) => {
+        const audioData = await blobTo16kMonoFloat32(rec.blob);
+        if (myRunId !== asrRunId) return;
+
+        const onProgress = (info) => {
           if (settled || myRunId !== asrRunId || !info) return;
           const fileName = info.file ? String(info.file).split("/").pop() : "模型文件";
           if (info.status === "progress" && typeof info.progress === "number") {
             const pct = Math.min(99, Math.max(5, Math.round(info.progress)));
             if (pct >= 99) {
-              setLoading(true, "正在初始化本地推理引擎…", `模型文件 ${fileName} 已就绪，首次约需 5–15 秒`, null);
+              setLoading(true, "正在初始化本地推理引擎…", `模型文件 ${fileName} 已就绪，后台准备中…`, null);
             } else {
               setLoading(true, `正在加载本地模型… ${pct}%`, `${fileName} · 音频全程不上传`, pct);
             }
@@ -2476,21 +2585,29 @@
           } else if (info.status === "ready") {
             setLoading(true, "正在准备识别…", "马上开始分析你的跟读录音", null);
           }
-        });
+        };
 
+        const onInferStart = () => {
+          if (settled || myRunId !== asrRunId) return;
+          setLoading(true, "正在后台识别你的语音…", "长段落约需 5–20 秒，页面可正常操作（音频不上传）", null);
+        };
+
+        let hypText = "";
+        if (typeof Worker !== "undefined") {
+          hypText = await runWhisperInWorker(selectedModel, audioData, onProgress, onInferStart);
+        } else {
+          const transcriber = await getLocalAsrPipeline(selectedModel, onProgress);
+          if (myRunId !== asrRunId) return;
+          onInferStart();
+          const result = await transcriber(audioData, {
+            language: "chinese",
+            task: "transcribe",
+            chunk_length_s: 30,
+            stride_length_s: 5
+          });
+          hypText = result && result.text ? String(result.text) : "";
+        }
         if (myRunId !== asrRunId) return;
-        setLoading(true, "正在本机识别你的语音…", "长段落约需 5–20 秒，请稍候（音频不会上传）", null);
-
-        const audioData = await blobTo16kMonoFloat32(rec.blob);
-        const result = await transcriber(audioData, {
-          language: "chinese",
-          task: "transcribe",
-          chunk_length_s: 30,
-          stride_length_s: 5
-        });
-        if (myRunId !== asrRunId) return;
-
-        const hypText = result && result.text ? String(result.text) : "";
         asrTranscriptCache[domainKey] = { blobRef: rec.blob, modelId: selectedModel, text: hypText };
 
         setLoading(false);
