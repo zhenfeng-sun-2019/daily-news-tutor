@@ -1586,8 +1586,71 @@
       }
     }
 
+    const TRAD_TO_SIMP_MAP = {
+      "馬":"马","團":"团","開":"开","發":"发","發布":"发","雙":"双","語":"语","言":"言",
+      "與":"与","實":"实","時":"时","話":"话","動":"动","態":"态","圖":"图","說":"说",
+      "聽":"听","這":"这","項":"项","技":"技","術":"术","點":"点","於":"于","現":"现",
+      "輸":"输","接":"接","聲":"声","意":"意","味":"味","著":"着","當":"当","隨":"随",
+      "進":"进","行":"行","立":"立","即":"即","回":"回","復":"复","傾":"倾","新":"新",
+      "令":"令","或":"或","單":"单","氣":"气","詞":"词","做":"做","智":"智","能":"能",
+      "判":"判","斷":"断","決":"决","定":"定","否":"否","繼":"继","續":"续","該":"该",
+      "架":"架","構":"构","由":"由","流":"流","頻":"频","編":"编","碼":"码","器":"器",
+      "模":"模","塊":"块","組":"组","每":"每","毫":"毫","秒":"秒","處":"处","理":"理",
+      "段":"段","大":"大","提":"提","升":"升","機":"机","對":"对","然":"然","度":"度",
+      "普":"普","通":"通","戶":"户","來":"来","將":"将","再":"再","問":"问","答":"答",
+      "械":"械","式":"式","而":"而","像":"像","交":"交","夠":"够","應":"应","讓":"让",
+      "設":"设","備":"备","體":"体","驗":"验","變":"变","更":"更","加":"加","性":"性",
+      "高":"高","效":"效","徹":"彻","底":"底","告":"告","別":"别","過":"过","去":"去",
+      "種":"种","必":"必","須":"须","等":"等","待":"待","完":"完","才":"才","口":"口",
+      "尷":"尴","尬":"尬","局":"局","面":"面","全":"全","員":"员","會":"会","國":"国",
+      "經":"经","濟":"济","商":"商","業":"业","學":"学","習":"习","練":"练","讀":"读",
+      "寫":"写","記":"记","錄":"录","錯":"错","準":"准","確":"确","率":"率","長":"长",
+      "短":"短","網":"网","絡":"络","電":"电","腦":"脑","軟":"软","件":"件","硬":"硬",
+      "車":"车","醫":"医","藥":"药","健":"健","康":"康","環":"环","境":"境","視":"视",
+      "覺":"觉","億":"亿","萬":"万","元":"元","塊":"块","個":"个","們":"们","為":"为",
+      "從":"从","進":"进","運":"运","產":"产","價":"价","值":"值","資":"资","訊":"讯",
+      "號":"号","線":"线","雲":"云","端":"端","數":"数","據":"据","聯":"联","系":"系",
+      "統":"统","總":"总","結":"结","題":"题","類":"类","區":"区","域":"域","節":"节",
+      "點":"点","邊":"边","裏":"里","裡":"里","還":"还","沒":"没","無":"无","關":"关",
+      "係":"系","條":"条","選":"选","擇":"择","認":"认","識":"识","義":"义","內":"内",
+      "容":"容","報":"报","導":"导","創":"创","協":"协","議":"议","規":"规","則":"则",
+      "標":"标","誌":"志","顯":"显","示":"示","隱藏":"隐藏","刪":"删","除":"除","調":"调",
+      "整":"整","優":"优","化":"化","質":"质","量":"量","風":"风","險":"险","機":"机",
+      "構":"构","銀":"银","場":"场","賣":"卖","買":"买","漲":"涨","跌":"跌","財":"财",
+      "富":"富","賽":"赛","勝":"胜","敗":"败","獎":"奖","館":"馆","藝":"艺","電影":"电影",
+      "劇":"剧","樂":"乐","歌":"歌","舞":"舞","書":"书","畫":"画","專":"专","家":"家",
+      "研":"研","究":"究","院":"院","校":"校","師":"师","生":"生","兒":"儿","童":"童",
+      "老":"老","年":"年","歲":"岁","愛":"爱","心":"心","感":"感","謝":"谢","歡":"欢",
+      "迎":"迎","幫":"帮","助":"助","解":"解","釋":"释","說":"说","明":"明","簡":"简",
+      "單":"单","複":"复","雜":"杂","重":"重","要":"要","輕":"轻","快":"快","慢":"慢",
+      "頭":"头","尾":"尾","轉":"转","換":"换","飛":"飞","機":"机","鐵":"铁","路":"路",
+      "橋":"桥","港":"港","澳":"澳","臺":"台","灣":"湾","華":"华","東":"东","廣":"广",
+      "銀":"银","鐵":"铁","鋼":"钢","銅":"铜","鏡":"镜","鑰":"钥","匙":"匙","針":"针",
+      "鐘":"钟","鍛":"锻","煉":"炼","飯":"饭","館":"馆","飲":"饮","料":"料","湯":"汤",
+      "燒":"烧","烤":"烤","熱":"热","涼":"凉","溫":"温","濕":"湿","風":"风","雨":"雨",
+      "雪":"雪","霧":"雾","陰":"阴","晴":"晴","魚":"鱼","鳥":"鸟","蟲":"虫","樹":"树",
+      "葉":"叶","花":"花","草":"草","藍":"蓝","綠":"绿","紅":"红","黃":"黄","黑":"黑",
+      "白":"白","灰":"灰","銀":"银","金":"金","買":"买","賣":"卖","開":"开","關":"关",
+      "門":"门","窗":"窗","間":"间","房":"房","屋":"屋","層":"层","樓":"楼","梯":"梯",
+      "廳":"厅","園":"园","農":"农","村":"村","鄉":"乡","鎮":"镇","縣":"县","市":"市",
+      "省":"省","區":"区","歷":"历","史":"史","紀":"纪","錄":"录","證":"证","據":"据",
+      "護":"护","照":"照","簽":"签","處":"处","罰":"罚","責":"责","任":"任","權":"权",
+      "利":"利","義":"义","務":"务","條":"条","款":"款","費":"费","稅":"税","幣":"币",
+      "帳":"账","戶":"户","轉":"转","賬":"账","餘":"余","額":"额","單":"单","據":"据",
+      "給":"给","請":"请","問":"问","謝":"谢","對":"对","起":"起","沒":"没","關":"关",
+      "係":"系","歡":"欢","迎":"迎","再":"再","見":"见","晚":"晚","安":"安","早":"早",
+      "今":"今","明":"明","昨":"昨","後":"后","週":"周","禮":"礼","拜":"拜","鐘":"钟",
+      "分":"分","秒":"秒","點":"点","刻":"刻","半":"半","幾":"几","多":"多","少":"少",
+      "嗎":"吗","呢":"呢","吧":"吧","啊":"啊","呀":"呀","哦":"哦","哈":"哈","啦":"啦",
+      "囉":"啰","嗎":"吗","過":"过","著":"着","了":"了","的":"的","地":"地","得":"得"
+    };
+
+    function toSimplifiedApprox(str) {
+      return Array.from(String(str || "")).map(ch => TRAD_TO_SIMP_MAP[ch] || ch).join("");
+    }
+
     function normalizeForCharDiff(str) {
-      return String(str || "")
+      return toSimplifiedApprox(String(str || ""))
         .replace(/[\s\p{P}\p{S}]+/gu, "")
         .trim();
     }
@@ -1688,6 +1751,7 @@
 
       const ops = computeCharDiffOps(refClean, hypClean);
       let okCount = 0, subCount = 0, delCount = 0, insCount = 0;
+      const subNotes = [];
       const html = ops.map(op => {
         if (op.type === "eq") {
           okCount++;
@@ -1695,23 +1759,24 @@
         }
         if (op.type === "sub") {
           subCount++;
-          return `<span class="d-sub" title="识别为：${escapeHtml(op.hyp)}">${escapeHtml(op.ref)}<span class="d-heard">(${escapeHtml(op.hyp)})</span></span>`;
+          subNotes.push(`「${op.ref}」→「${op.hyp}」`);
+          return `<span class="d-sub" title="识别为：${escapeHtml(op.hyp)}">${escapeHtml(op.ref)}</span>`;
         }
         if (op.type === "del") {
           delCount++;
           return `<span class="d-del" title="可能漏读">${escapeHtml(op.ref)}</span>`;
         }
         insCount++;
-        return `<span class="d-ins" title="多读/识别冗余">+${escapeHtml(op.hyp)}</span>`;
+        return `<span class="d-ins" title="多读/识别冗余">${escapeHtml(op.hyp)}</span>`;
       }).join("");
 
       const acc = Math.round((okCount / refClean.length) * 100);
       if (metricsEl) {
         metricsEl.innerHTML = [
-          `<div class="metric-pill"><span>字准确率</span><strong>${acc}%</strong>（${okCount}/${refClean.length}）</div>`,
+          `<div class="metric-pill"><span>字匹配率</span><strong>${acc}%</strong>（${okCount}/${refClean.length}）</div>`,
           `<div class="metric-pill"><span>疑似读偏</span>${subCount} 字</div>`,
           `<div class="metric-pill"><span>漏读</span>${delCount} 字</div>`,
-          insCount > 0 ? `<div class="metric-pill"><span>多读</span>${insCount} 字</div>` : ""
+          insCount > 0 ? `<div class="metric-pill"><span>多读/多字</span>${insCount} 字</div>` : ""
         ].join("");
       }
       if (diffEl) {
@@ -1720,11 +1785,13 @@
       }
       if (rawEl) {
         rawEl.hidden = false;
-        rawEl.textContent = `本地模型识别原文：${hypText.trim() || "（空）"}`;
+        const simHyp = toSimplifiedApprox(hypText.trim());
+        const subLine = subNotes.length ? ` ｜ 差异：${subNotes.slice(0, 12).join("，")}` : "";
+        rawEl.textContent = `本地模型听到的内容：${simHyp || "（空）"}${subLine}`;
       }
       if (noteEl) {
-        const scopeLabel = scope === "sentence" ? "仅标题句" : "整段全文";
-        noteEl.textContent = `图例：红底括号＝疑似读偏及识别结果；灰色删除线＝可能漏读；橙色＋＝多读。当前范围：${scopeLabel}。`;
+        const scopeLabel = scope === "sentence" ? "仅标题句" : (scope === "summary_head" ? "总结开头" : "整段全文");
+        noteEl.textContent = `已自动做简繁转换。红底＝疑似读偏（看下方差异明细）；灰色删除线＝可能漏读。当前对比：${scopeLabel}。`;
       }
     }
 
@@ -1772,16 +1839,51 @@
         asrScopeMap[domainKey] = scope;
         if (scopeSel) scopeSel.value = scope;
 
-        const refText = scope === "sentence"
-          ? (item.sentence || "")
-          : [item.sentence, item.summary].filter(Boolean).join("");
+        function pickRefText(sc) {
+          if (sc === "sentence") return item.sentence || "";
+          if (sc === "summary_head" && item.summary) {
+            const firstClause = item.summary.split(/[。！？]/)[0];
+            return firstClause || item.summary.slice(0, 40);
+          }
+          return [item.sentence, item.summary].filter(Boolean).join("");
+        }
+        function chooseBestScope(hypText) {
+          if (forcedScope) return forcedScope;
+          const hypC = normalizeForCharDiff(hypText);
+          if (!hypC || !item.summary) return "sentence";
+          const cand = [
+            { sc: "sentence", txt: pickRefText("sentence") },
+            { sc: "summary_head", txt: pickRefText("summary_head") },
+            { sc: "full", txt: pickRefText("full") }
+          ];
+          let best = cand[0].sc;
+          let bestScore = -1;
+          for (const c of cand) {
+            const refC = normalizeForCharDiff(c.txt);
+            if (!refC) continue;
+            // Skip full passage if user only recorded a short clip (< 45% of full chars)
+            if (c.sc === "full" && hypC.length < refC.length * 0.45) continue;
+            const ops = computeCharDiffOps(refC, hypC);
+            const eq = ops.filter(o => o.type === "eq").length;
+            const score = eq / Math.max(refC.length, hypC.length, 1);
+            if (score > bestScore) {
+              bestScore = score;
+              best = c.sc;
+            }
+          }
+          return best;
+        }
+        const refText = pickRefText(scope);
 
         // Reuse cached transcript for the same recording blob when user only toggles scope
         const cached = asrTranscriptCache[domainKey];
         if (cached && cached.blobRef === rec.blob) {
           if (statusEl) statusEl.textContent = "已用本地缓存识别结果完成对比（零上传）";
           if (progressWrap) progressWrap.hidden = true;
-          renderAsrDiffResult(domainKey, refText, cached.text, scope);
+          const autoScope = chooseBestScope(cached.text);
+          asrScopeMap[domainKey] = autoScope;
+          if (scopeSel) scopeSel.value = autoScope;
+          renderAsrDiffResult(domainKey, pickRefText(autoScope), cached.text, autoScope);
           settled = true;
           return;
         }
@@ -1799,7 +1901,7 @@
             if (statusEl) {
               statusEl.textContent = pct >= 99
                 ? `模型文件已就绪（${fileName}），正在初始化 WASM 引擎（首次约需 5–15 秒）…`
-                : `正在下载 ${fileName}… ${pct}%`;
+                : `正在读取/加载本地模型（${fileName}）… ${pct}%`;
             }
           } else if (info.status === "done") {
             if (statusEl) statusEl.textContent = `已完成下载 ${fileName}，正在初始化本地推理引擎…`;
@@ -1824,8 +1926,11 @@
         const hypText = result && result.text ? String(result.text) : "";
         asrTranscriptCache[domainKey] = { blobRef: rec.blob, text: hypText };
 
+        const autoScope = chooseBestScope(hypText);
+        asrScopeMap[domainKey] = autoScope;
+        if (scopeSel) scopeSel.value = autoScope;
         if (statusEl) statusEl.textContent = "识别完成（全程本机运行，未上传音频）";
-        renderAsrDiffResult(domainKey, refText, hypText, scope);
+        renderAsrDiffResult(domainKey, pickRefText(autoScope), hypText, autoScope);
         settled = true;
       } catch (err) {
         settled = true;
@@ -1865,6 +1970,7 @@
             <div class="pitch-controls">
               <select id="asrScope-${k}" data-asr-scope="${k}" title="选择对比范围">
                 <option value="sentence">仅标题句</option>
+                <option value="summary_head">总结开头</option>
                 <option value="full">整段全文</option>
               </select>
               <button class="ghost" data-asr-close="${k}">收起</button>
