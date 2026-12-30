@@ -15,6 +15,8 @@
       --accent: #2563eb;
       --accent-soft: #eff6ff;
       --pill: #f1f5f9;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -26,6 +28,8 @@
         --accent: #60a5fa;
         --accent-soft: #1e293b;
         --pill: #232833;
+        --danger: #f87171;
+        --danger-soft: rgba(248, 113, 113, 0.14);
       }
     }
     * { box-sizing: border-box; }
@@ -180,6 +184,59 @@
     .audio-hint {
       font-size: 12px;
       color: var(--muted);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    button:disabled:hover { border-color: var(--border); }
+    .rec-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    button.rec-btn.recording {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-weight: 600;
+    }
+    .rec-meter {
+      width: 68px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--pill);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: none;
+    }
+    .rec-meter.active { display: inline-block; }
+    .rec-meter-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--danger);
+      border-radius: 999px;
+      transition: width 0.05s linear;
+    }
+    .rec-timer {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 36px;
+    }
+    .rec-status {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .rec-status.error { color: var(--danger); }
+    .rec-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: auto;
     }
     .tok {
       border-radius: 4px;
@@ -353,6 +410,7 @@
   </div>
 
   <audio id="player" preload="none"></audio>
+  <audio id="recPlayer" preload="none"></audio>
 
   <script>
     const GITHUB_OWNER = "zhenfeng-sun-2019";
@@ -376,6 +434,7 @@
     const metaLine = document.getElementById("metaLine");
     const debugBody = document.getElementById("debugBody");
     const player = document.getElementById("player");
+    const recPlayer = document.getElementById("recPlayer");
 
     let activeAudioBtn = null;
     let activeDomainKey = null;
@@ -385,6 +444,19 @@
     let timingsCache = {};
     let slidesCount = 0;
     let currentSlideIdx = 0;
+
+    let recordings = {};
+    let mediaRecorder = null;
+    let recStream = null;
+    let recDomainKey = null;
+    let recChunks = [];
+    let recStartMs = 0;
+    let recTimerId = null;
+    let recAudioCtx = null;
+    let recAnalyser = null;
+    let recMeterRaf = null;
+    let activeRecPlayKey = null;
+    let activeRecPlayBtn = null;
 
     function buildUrl(filename) {
       const cacheBust = `?t=${Date.now()}`;
@@ -603,6 +675,8 @@
       buttons.forEach(btn => {
         btn.addEventListener("click", async () => {
           const isSame = activeAudioBtn === btn && !player.paused;
+          stopRecording();
+          stopRecReplay();
           stopAudio();
           if (isSame) return;
 
@@ -662,8 +736,301 @@
       return `<div class="audio-bar">${btns.join("")}<span class="audio-hint" id="audioStatus-${escapeHtml(domainKey)}"></span></div>`;
     }
 
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return `${mm}:${ss}`;
+    }
+
+    function pickRecorderMimeType() {
+      if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+      for (const mime of candidates) {
+        if (MediaRecorder.isTypeSupported(mime)) return mime;
+      }
+      return "";
+    }
+
+    function setRecStatus(domainKey, msg, isError = false) {
+      const el = document.getElementById(`recStatus-${domainKey}`);
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle("error", Boolean(isError));
+    }
+
+    function stopRecTimer() {
+      if (recTimerId !== null) {
+        clearInterval(recTimerId);
+        recTimerId = null;
+      }
+    }
+
+    function stopRecMeter(domainKey) {
+      if (recMeterRaf !== null) {
+        cancelAnimationFrame(recMeterRaf);
+        recMeterRaf = null;
+      }
+      if (recAudioCtx) {
+        recAudioCtx.close().catch(() => {});
+        recAudioCtx = null;
+      }
+      recAnalyser = null;
+      if (domainKey) {
+        const meterEl = document.getElementById(`recMeter-${domainKey}`);
+        const fillEl = document.getElementById(`recMeterFill-${domainKey}`);
+        if (meterEl) meterEl.classList.remove("active");
+        if (fillEl) fillEl.style.width = "0%";
+      }
+    }
+
+    function releaseRecStream() {
+      if (recStream) {
+        recStream.getTracks().forEach(t => t.stop());
+        recStream = null;
+      }
+    }
+
+    function stopRecReplay() {
+      recPlayer.pause();
+      recPlayer.currentTime = 0;
+      if (activeRecPlayBtn) {
+        activeRecPlayBtn.classList.remove("playing");
+        activeRecPlayBtn.textContent = activeRecPlayBtn.dataset.label || "▶ 回放录音";
+        activeRecPlayBtn = null;
+      }
+      activeRecPlayKey = null;
+    }
+
+    recPlayer.addEventListener("ended", stopRecReplay);
+
+    function updateRecButtonsUI(domainKey) {
+      const hasRec = Boolean(recordings[domainKey]);
+      const playBtn = document.getElementById(`recPlay-${domainKey}`);
+      const clearBtn = document.getElementById(`recClear-${domainKey}`);
+      const timerEl = document.getElementById(`recTimer-${domainKey}`);
+      if (playBtn) playBtn.disabled = !hasRec;
+      if (clearBtn) clearBtn.disabled = !hasRec;
+      if (timerEl && recDomainKey !== domainKey) {
+        timerEl.textContent = hasRec ? formatDuration(recordings[domainKey].durationSec) : "00:00";
+      }
+    }
+
+    function stopRecording() {
+      const key = recDomainKey;
+      stopRecTimer();
+      stopRecMeter(key);
+      if (key) {
+        const recBtn = document.getElementById(`recBtn-${key}`);
+        if (recBtn) {
+          recBtn.classList.remove("recording");
+          recBtn.textContent = "● 录音跟读";
+        }
+      }
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try { mediaRecorder.stop(); } catch {}
+      } else {
+        releaseRecStream();
+        recDomainKey = null;
+      }
+    }
+
+    function startRecMeterLoop(domainKey) {
+      const fillEl = document.getElementById(`recMeterFill-${domainKey}`);
+      const meterEl = document.getElementById(`recMeter-${domainKey}`);
+      if (!recAnalyser || !fillEl || !meterEl) return;
+      meterEl.classList.add("active");
+      const data = new Uint8Array(recAnalyser.fftSize);
+      const tick = () => {
+        if (!recAnalyser || recDomainKey !== domainKey) return;
+        recAnalyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        const pct = Math.min(100, Math.round(rms * 320));
+        fillEl.style.width = `${pct}%`;
+        recMeterRaf = requestAnimationFrame(tick);
+      };
+      recMeterRaf = requestAnimationFrame(tick);
+    }
+
+    async function startRecording(domainKey, btn) {
+      stopAudio();
+      stopRecReplay();
+      if (recDomainKey === domainKey && mediaRecorder && mediaRecorder.state === "recording") {
+        stopRecording();
+        return;
+      }
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        stopRecording();
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+        setRecStatus(domainKey, "当前环境不支持网页录音（若用 file:// 打开，请改用 localhost 或后续 iOS 原生版）。", true);
+        return;
+      }
+
+      setRecStatus(domainKey, "正在请求麦克风权限…");
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        const msg = err && err.name === "NotAllowedError"
+          ? "麦克风权限被拒绝，请在浏览器地址栏或系统设置中允许访问麦克风。"
+          : `无法打开麦克风（${err && err.message ? err.message : "未知错误"}）。`;
+        setRecStatus(domainKey, msg, true);
+        return;
+      }
+
+      recStream = stream;
+      recDomainKey = domainKey;
+      recChunks = [];
+      const mimeType = pickRecorderMimeType();
+      const options = mimeType ? { mimeType } : undefined;
+      try {
+        mediaRecorder = options ? new MediaRecorder(stream, options) : new MediaRecorder(stream);
+      } catch {
+        mediaRecorder = new MediaRecorder(stream);
+      }
+
+      const activeRecorder = mediaRecorder;
+      const startMs = Date.now();
+      recStartMs = startMs;
+
+      activeRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recChunks.push(e.data);
+      };
+      activeRecorder.onstop = () => {
+        const finalMime = activeRecorder.mimeType || mimeType || "audio/webm";
+        const durationSec = Math.max(0.1, (Date.now() - startMs) / 1000);
+        const blob = new Blob(recChunks, { type: finalMime });
+        recChunks = [];
+        releaseRecStream();
+        stopRecTimer();
+        stopRecMeter(domainKey);
+
+        if (recDomainKey === domainKey) recDomainKey = null;
+        if (mediaRecorder === activeRecorder) mediaRecorder = null;
+
+        if (blob.size > 0) {
+          if (recordings[domainKey] && recordings[domainKey].url) {
+            URL.revokeObjectURL(recordings[domainKey].url);
+          }
+          const url = URL.createObjectURL(blob);
+          recordings[domainKey] = { url, blob, durationSec };
+          setRecStatus(domainKey, `已录制 ${formatDuration(durationSec)}`);
+        } else {
+          setRecStatus(domainKey, "未录到声音，请重试。", true);
+        }
+        const recBtn = document.getElementById(`recBtn-${domainKey}`);
+        if (recBtn) {
+          recBtn.classList.remove("recording");
+          recBtn.textContent = "● 录音跟读";
+        }
+        updateRecButtonsUI(domainKey);
+      };
+
+      activeRecorder.start();
+      btn.classList.add("recording");
+      btn.textContent = "⏹ 停止录音";
+      setRecStatus(domainKey, "录音中…");
+      const timerEl = document.getElementById(`recTimer-${domainKey}`);
+      if (timerEl) timerEl.textContent = "00:00";
+      recTimerId = setInterval(() => {
+        if (timerEl) timerEl.textContent = formatDuration((Date.now() - recStartMs) / 1000);
+      }, 250);
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          recAudioCtx = new AudioCtx();
+          const src = recAudioCtx.createMediaStreamSource(stream);
+          recAnalyser = recAudioCtx.createAnalyser();
+          recAnalyser.fftSize = 256;
+          src.connect(recAnalyser);
+          startRecMeterLoop(domainKey);
+        }
+      } catch {
+        // Ignore volume meter failure; recording still works.
+      }
+    }
+
+    function playRecording(domainKey, btn) {
+      const rec = recordings[domainKey];
+      if (!rec) return;
+      const isSame = activeRecPlayKey === domainKey && !recPlayer.paused;
+      stopAudio();
+      stopRecording();
+      stopRecReplay();
+      if (isSame) return;
+
+      recPlayer.src = rec.url;
+      btn.classList.add("playing");
+      btn.textContent = "⏹ 停止回放";
+      activeRecPlayKey = domainKey;
+      activeRecPlayBtn = btn;
+      recPlayer.play().catch(err => {
+        stopRecReplay();
+        setRecStatus(domainKey, `回放失败（${err.message}）`, true);
+      });
+    }
+
+    function clearRecording(domainKey) {
+      if (activeRecPlayKey === domainKey) stopRecReplay();
+      if (recDomainKey === domainKey) stopRecording();
+      if (recordings[domainKey] && recordings[domainKey].url) {
+        URL.revokeObjectURL(recordings[domainKey].url);
+      }
+      delete recordings[domainKey];
+      setRecStatus(domainKey, "");
+      updateRecButtonsUI(domainKey);
+    }
+
+    function clearAllRecordings() {
+      stopRecording();
+      stopRecReplay();
+      Object.values(recordings).forEach(r => {
+        if (r && r.url) URL.revokeObjectURL(r.url);
+      });
+      recordings = {};
+    }
+
+    function renderRecBar(domainKey) {
+      const k = escapeHtml(domainKey);
+      return `
+        <div class="rec-bar">
+          <button class="rec-btn" id="recBtn-${k}" data-rec-domain="${k}">● 录音跟读</button>
+          <button id="recPlay-${k}" data-rec-play="${k}" data-label="▶ 回放录音" disabled>▶ 回放录音</button>
+          <button class="ghost" id="recClear-${k}" data-rec-clear="${k}" disabled>🗑 清除</button>
+          <div class="rec-meter" id="recMeter-${k}" aria-hidden="true"><div class="rec-meter-fill" id="recMeterFill-${k}"></div></div>
+          <span class="rec-timer" id="recTimer-${k}">00:00</span>
+          <span class="rec-status" id="recStatus-${k}"></span>
+          <span class="rec-note">仅本地内存，不上传</span>
+        </div>
+      `;
+    }
+
+    function wireRecButtons() {
+      app.querySelectorAll("[data-rec-domain]").forEach(btn => {
+        btn.addEventListener("click", () => startRecording(btn.dataset.recDomain, btn));
+      });
+      app.querySelectorAll("[data-rec-play]").forEach(btn => {
+        btn.addEventListener("click", () => playRecording(btn.dataset.recPlay, btn));
+      });
+      app.querySelectorAll("[data-rec-clear]").forEach(btn => {
+        btn.addEventListener("click", () => clearRecording(btn.dataset.recClear));
+      });
+    }
+
     function updateActiveSlideUI(idx) {
-      if (idx !== currentSlideIdx) stopAudio();
+      if (idx !== currentSlideIdx) {
+        stopAudio();
+        stopRecording();
+        stopRecReplay();
+      }
       currentSlideIdx = idx;
       app.querySelectorAll(".tab-btn").forEach((el, i) => {
         el.classList.toggle("active", i === idx);
@@ -750,6 +1117,7 @@
 
     function renderDigest(data) {
       stopAudio();
+      clearAllRecordings();
       metaLine.textContent = `${data.date || ""} · 模式：${data.mode || "-"} · 来源：${sourceSelect.value === "github" ? "GitHub 远端" : "本地文件"}`;
 
       domainItemsMap = {};
@@ -798,6 +1166,7 @@
               <span class="badge">${escapeHtml(badgeText)}</span>
               <div class="sentence" id="sentence-${escapeHtml(key)}">${escapeHtml(sentence)}</div>
               ${renderAudioBar(key, item.audio)}
+              ${renderRecBar(key)}
               ${summary
                 ? `<p class="practice-summary" id="summary-${escapeHtml(key)}">${escapeHtml(summary)}</p>`
                 : ""}
@@ -833,6 +1202,7 @@
       `;
 
       wireAudioButtons();
+      wireRecButtons();
       wireDeckNavigation();
     }
 
