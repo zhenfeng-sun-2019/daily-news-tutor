@@ -305,6 +305,78 @@
       color: var(--muted);
       margin-top: 6px;
     }
+    .asr-panel {
+      margin: 10px 0 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+      background: color-mix(in srgb, var(--accent-soft) 45%, var(--card));
+    }
+    .asr-progress-wrap {
+      margin: 6px 0 4px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--pill);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .asr-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+    }
+    .asr-diff {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 16px;
+      line-height: 2.0;
+      word-break: break-word;
+    }
+    .d-ok {
+      color: var(--text);
+    }
+    .d-sub {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-radius: 4px;
+      padding: 1px 3px;
+      font-weight: 600;
+    }
+    .d-heard {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--danger);
+      margin-left: 1px;
+      vertical-align: super;
+    }
+    .d-del {
+      color: var(--muted);
+      text-decoration: line-through;
+      opacity: 0.72;
+      padding: 0 1px;
+    }
+    .d-ins {
+      color: #b45309;
+      background: rgba(245, 158, 11, 0.16);
+      border-radius: 4px;
+      padding: 1px 3px;
+      font-size: 13px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .d-ins { color: #fbbf24; }
+    }
+    .asr-raw {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      background: color-mix(in srgb, var(--pill) 55%, var(--card));
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
     .tok {
       border-radius: 4px;
       transition: background-color 0.08s ease, box-shadow 0.08s ease;
@@ -525,7 +597,10 @@
     let activeRecPlayKey = null;
     let activeRecPlayBtn = null;
     let refAudioBufferCache = {}; // domainKey -> AudioBuffer
-    let pitchScopeMap = {}; // domainKey -> "sentence" | "full" 
+    let pitchScopeMap = {}; // domainKey -> "sentence" | "full"
+    let asrScopeMap = {}; // domainKey -> "sentence" | "full"
+    let asrPipelinePromise = null;
+    let asrTranscriptCache = {}; // domainKey -> { blobRef, text }
 
     function buildUrl(filename) {
       const cacheBust = `?t=${Date.now()}`;
@@ -877,10 +952,12 @@
       const hasRec = Boolean(recordings[domainKey]);
       const playBtn = document.getElementById(`recPlay-${domainKey}`);
       const clearBtn = document.getElementById(`recClear-${domainKey}`);
+      const asrBtn = document.getElementById(`recAsr-${domainKey}`);
       const compareBtn = document.getElementById(`recCompare-${domainKey}`);
       const timerEl = document.getElementById(`recTimer-${domainKey}`);
       if (playBtn) playBtn.disabled = !hasRec;
       if (clearBtn) clearBtn.disabled = !hasRec;
+      if (asrBtn) asrBtn.disabled = !hasRec;
       if (compareBtn) compareBtn.disabled = !hasRec || !(domainItemsMap[domainKey] && domainItemsMap[domainKey].audioUrl);
       if (timerEl && recDomainKey !== domainKey) {
         timerEl.textContent = hasRec ? formatDuration(recordings[domainKey].durationSec) : "00:00";
@@ -992,10 +1069,7 @@
           }
           const url = URL.createObjectURL(blob);
           recordings[domainKey] = { url, blob, durationSec };
-          setRecStatus(domainKey, `已录制 ${formatDuration(durationSec)}`);
-          if (durationSec >= 0.8 && domainItemsMap[domainKey] && domainItemsMap[domainKey].audioUrl) {
-            runPitchComparison(domainKey, { auto: true });
-          }
+          setRecStatus(domainKey, `已录制 ${formatDuration(durationSec)} · 可点「逐字纠错」`);
         } else {
           setRecStatus(domainKey, "未录到声音，请重试。", true);
         }
@@ -1059,8 +1133,11 @@
         URL.revokeObjectURL(recordings[domainKey].url);
       }
       delete recordings[domainKey];
+      delete asrTranscriptCache[domainKey];
       const panel = document.getElementById(`pitchPanel-${domainKey}`);
       if (panel) panel.hidden = true;
+      const asrPanel = document.getElementById(`asrPanel-${domainKey}`);
+      if (asrPanel) asrPanel.hidden = true;
       setRecStatus(domainKey, "");
       updateRecButtonsUI(domainKey);
     }
@@ -1508,22 +1585,270 @@
       }
     }
 
+    function normalizeForCharDiff(str) {
+      return String(str || "")
+        .replace(/[\s\p{P}\p{S}]+/gu, "")
+        .trim();
+    }
+
+    function computeCharDiffOps(refStr, hypStr) {
+      const a = Array.from(refStr);
+      const b = Array.from(hypStr);
+      const n = a.length;
+      const m = b.length;
+      // LCS DP table
+      const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+      for (let i = n - 1; i >= 0; i--) {
+        for (let j = m - 1; j >= 0; j--) {
+          if (a[i] === b[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
+          else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      const ops = [];
+      let i = 0, j = 0;
+      while (i < n && j < m) {
+        if (a[i] === b[j]) {
+          ops.push({ type: "eq", ref: a[i], hyp: b[j] });
+          i++; j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          ops.push({ type: "del", ref: a[i] });
+          i++;
+        } else {
+          ops.push({ type: "ins", hyp: b[j] });
+          j++;
+        }
+      }
+      while (i < n) ops.push({ type: "del", ref: a[i++] });
+      while (j < m) ops.push({ type: "ins", hyp: b[j++] });
+
+      // Collapse adjacent del+ins pairs into substitution ("疑似读偏")
+      const merged = [];
+      for (let k = 0; k < ops.length; k++) {
+        if (ops[k].type === "del" && k + 1 < ops.length && ops[k + 1].type === "ins") {
+          merged.push({ type: "sub", ref: ops[k].ref, hyp: ops[k + 1].hyp });
+          k++;
+        } else if (ops[k].type === "ins" && k + 1 < ops.length && ops[k + 1].type === "del") {
+          merged.push({ type: "sub", ref: ops[k + 1].ref, hyp: ops[k].hyp });
+          k++;
+        } else {
+          merged.push(ops[k]);
+        }
+      }
+      return merged;
+    }
+
+    async function blobTo16kMonoFloat32(blob) {
+      const arrayBuf = await blob.arrayBuffer();
+      const decoded = await decodeAudioBuffer(arrayBuf);
+      const targetSr = 16000;
+      if (decoded.sampleRate === targetSr && decoded.numberOfChannels === 1) {
+        return decoded.getChannelData(0);
+      }
+      const frameCount = Math.max(1, Math.ceil(decoded.duration * targetSr));
+      const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!OfflineCtx) throw new Error("浏览器不支持 OfflineAudioContext 重采样");
+      const offline = new OfflineCtx(1, frameCount, targetSr);
+      const src = offline.createBufferSource();
+      src.buffer = decoded;
+      src.connect(offline.destination);
+      src.start(0);
+      const rendered = await offline.startRendering();
+      return rendered.getChannelData(0);
+    }
+
+    async function getLocalAsrPipeline(onProgress) {
+      if (!asrPipelinePromise) {
+        asrPipelinePromise = (async () => {
+          const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0");
+          const { pipeline } = mod;
+          return await pipeline("automatic-speech-recognition", "onnx-community/whisper-base", {
+            dtype: "q8",
+            progress_callback: onProgress
+          });
+        })().catch(err => {
+          asrPipelinePromise = null;
+          throw err;
+        });
+      }
+      return await asrPipelinePromise;
+    }
+
+    function renderAsrDiffResult(domainKey, refText, hypText, scope) {
+      const metricsEl = document.getElementById(`asrMetrics-${domainKey}`);
+      const diffEl = document.getElementById(`asrDiff-${domainKey}`);
+      const rawEl = document.getElementById(`asrRaw-${domainKey}`);
+      const noteEl = document.getElementById(`asrNote-${domainKey}`);
+
+      const refClean = normalizeForCharDiff(refText);
+      const hypClean = normalizeForCharDiff(hypText);
+      if (!refClean) return;
+
+      const ops = computeCharDiffOps(refClean, hypClean);
+      let okCount = 0, subCount = 0, delCount = 0, insCount = 0;
+      const html = ops.map(op => {
+        if (op.type === "eq") {
+          okCount++;
+          return `<span class="d-ok">${escapeHtml(op.ref)}</span>`;
+        }
+        if (op.type === "sub") {
+          subCount++;
+          return `<span class="d-sub" title="识别为：${escapeHtml(op.hyp)}">${escapeHtml(op.ref)}<span class="d-heard">(${escapeHtml(op.hyp)})</span></span>`;
+        }
+        if (op.type === "del") {
+          delCount++;
+          return `<span class="d-del" title="可能漏读">${escapeHtml(op.ref)}</span>`;
+        }
+        insCount++;
+        return `<span class="d-ins" title="多读/识别冗余">+${escapeHtml(op.hyp)}</span>`;
+      }).join("");
+
+      const acc = Math.round((okCount / refClean.length) * 100);
+      if (metricsEl) {
+        metricsEl.innerHTML = [
+          `<div class="metric-pill"><span>字准确率</span><strong>${acc}%</strong>（${okCount}/${refClean.length}）</div>`,
+          `<div class="metric-pill"><span>疑似读偏</span>${subCount} 字</div>`,
+          `<div class="metric-pill"><span>漏读</span>${delCount} 字</div>`,
+          insCount > 0 ? `<div class="metric-pill"><span>多读</span>${insCount} 字</div>` : ""
+        ].join("");
+      }
+      if (diffEl) {
+        diffEl.hidden = false;
+        diffEl.innerHTML = html;
+      }
+      if (rawEl) {
+        rawEl.hidden = false;
+        rawEl.textContent = `本地模型识别原文：${hypText.trim() || "（空）"}`;
+      }
+      if (noteEl) {
+        const scopeLabel = scope === "sentence" ? "仅标题句" : "整段全文";
+        noteEl.textContent = `图例：红底括号＝疑似读偏及识别结果；灰色删除线＝可能漏读；橙色＋＝多读。当前范围：${scopeLabel}。`;
+      }
+    }
+
+    async function runLocalPronunciationCheck(domainKey, { forcedScope = null } = {}) {
+      const rec = recordings[domainKey];
+      const item = domainItemsMap[domainKey];
+      const panel = document.getElementById(`asrPanel-${domainKey}`);
+      const statusEl = document.getElementById(`asrStatus-${domainKey}`);
+      const progressWrap = document.getElementById(`asrProgressWrap-${domainKey}`);
+      const progressFill = document.getElementById(`asrProgressFill-${domainKey}`);
+      const metricsEl = document.getElementById(`asrMetrics-${domainKey}`);
+      const diffEl = document.getElementById(`asrDiff-${domainKey}`);
+      const rawEl = document.getElementById(`asrRaw-${domainKey}`);
+      const noteEl = document.getElementById(`asrNote-${domainKey}`);
+      const scopeSel = document.getElementById(`asrScope-${domainKey}`);
+      if (!rec || !item || !panel) return;
+
+      panel.hidden = false;
+      if (diffEl) diffEl.hidden = true;
+      if (rawEl) rawEl.hidden = true;
+      if (metricsEl) metricsEl.innerHTML = "";
+
+      try {
+        await ensureTimingsLoaded(domainKey);
+        const sentenceEnd = getSentenceEndSec(domainKey);
+        let scope = forcedScope || asrScopeMap[domainKey];
+        if (!scope) {
+          if (sentenceEnd && sentenceEnd >= 1.2 && rec.durationSec <= sentenceEnd * 1.65) {
+            scope = "sentence";
+          } else if (!item.summary) {
+            scope = "sentence";
+          } else {
+            scope = "full";
+          }
+        }
+        asrScopeMap[domainKey] = scope;
+        if (scopeSel) scopeSel.value = scope;
+
+        const refText = scope === "sentence"
+          ? (item.sentence || "")
+          : [item.sentence, item.summary].filter(Boolean).join("");
+
+        // Reuse cached transcript for the same recording blob when user only toggles scope
+        const cached = asrTranscriptCache[domainKey];
+        if (cached && cached.blobRef === rec.blob) {
+          if (statusEl) statusEl.textContent = "已用本地缓存识别结果完成对比（零上传）";
+          if (progressWrap) progressWrap.hidden = true;
+          renderAsrDiffResult(domainKey, refText, cached.text, scope);
+          return;
+        }
+
+        if (statusEl) statusEl.textContent = "首次使用正在加载本地 Whisper 模型（约 80MB，之后浏览器永久缓存、离线可用）…";
+        if (progressWrap) progressWrap.hidden = false;
+        if (progressFill) progressFill.style.width = "8%";
+
+        const transcriber = await getLocalAsrPipeline((info) => {
+          if (!info) return;
+          if (info.status === "progress" && typeof info.progress === "number") {
+            const pct = Math.min(99, Math.max(5, Math.round(info.progress)));
+            if (progressFill) progressFill.style.width = `${pct}%`;
+            if (statusEl) statusEl.textContent = `正在下载本地模型文件… ${pct}%`;
+          } else if (info.status === "ready") {
+            if (progressFill) progressFill.style.width = "100%";
+          }
+        });
+
+        if (progressWrap) progressWrap.hidden = true;
+        if (statusEl) statusEl.textContent = "正在本机识别你的语音（音频不上传，长段落可能需要几秒）…";
+
+        const audioData = await blobTo16kMonoFloat32(rec.blob);
+        const result = await transcriber(audioData, {
+          language: "chinese",
+          task: "transcribe",
+          chunk_length_s: 30,
+          stride_length_s: 5
+        });
+        const hypText = result && result.text ? String(result.text) : "";
+        asrTranscriptCache[domainKey] = { blobRef: rec.blob, text: hypText };
+
+        if (statusEl) statusEl.textContent = "识别完成（全程本机运行，未上传音频）";
+        renderAsrDiffResult(domainKey, refText, hypText, scope);
+      } catch (err) {
+        if (progressWrap) progressWrap.hidden = true;
+        if (statusEl) {
+          statusEl.innerHTML = `<span class="rec-status error">本地识别失败：${escapeHtml(err && err.message ? err.message : "未知错误")}</span>`;
+        }
+        if (noteEl) {
+          noteEl.textContent = "提示：浏览器运行本地 Whisper 建议通过 http://localhost:8000/viewer/ 打开，并确保首次加载模型时网络可访问 Hugging Face。";
+        }
+      }
+    }
+
     function renderRecBar(domainKey) {
       const k = escapeHtml(domainKey);
       return `
         <div class="rec-bar">
           <button class="rec-btn" id="recBtn-${k}" data-rec-domain="${k}">● 录音跟读</button>
           <button id="recPlay-${k}" data-rec-play="${k}" data-label="▶ 回放录音" disabled>▶ 回放录音</button>
-          <button id="recCompare-${k}" data-rec-compare="${k}" disabled>📊 音高对比</button>
+          <button class="primary" id="recAsr-${k}" data-rec-asr="${k}" disabled>🔍 逐字纠错</button>
+          <button class="ghost" id="recCompare-${k}" data-rec-compare="${k}" disabled>📊 语调曲线</button>
           <button class="ghost" id="recClear-${k}" data-rec-clear="${k}" disabled>🗑 清除</button>
           <div class="rec-meter" id="recMeter-${k}" aria-hidden="true"><div class="rec-meter-fill" id="recMeterFill-${k}"></div></div>
           <span class="rec-timer" id="recTimer-${k}">00:00</span>
           <span class="rec-status" id="recStatus-${k}"></span>
           <span class="rec-note">仅本地内存，不上传</span>
         </div>
+        <div class="asr-panel" id="asrPanel-${k}" hidden>
+          <div class="pitch-head">
+            <span class="pitch-title">本地语音识别 · 逐字发音纠错（Whisper）</span>
+            <div class="pitch-controls">
+              <select id="asrScope-${k}" data-asr-scope="${k}" title="选择对比范围">
+                <option value="sentence">仅标题句</option>
+                <option value="full">整段全文</option>
+              </select>
+              <button class="ghost" data-asr-close="${k}">收起</button>
+            </div>
+          </div>
+          <div class="audio-hint" id="asrStatus-${k}"></div>
+          <div class="asr-progress-wrap" id="asrProgressWrap-${k}" hidden><div class="asr-progress-fill" id="asrProgressFill-${k}"></div></div>
+          <div class="pitch-metrics" id="asrMetrics-${k}"></div>
+          <div class="asr-diff" id="asrDiff-${k}" hidden></div>
+          <div class="asr-raw" id="asrRaw-${k}" hidden></div>
+          <div class="pitch-note" id="asrNote-${k}"></div>
+        </div>
         <div class="pitch-panel" id="pitchPanel-${k}" hidden>
           <div class="pitch-head">
-            <span class="pitch-title">本地音高（F0）与节奏对比</span>
+            <span class="pitch-title">本地音高（F0）与节奏对比（实验）</span>
             <div class="pitch-controls">
               <select id="pitchScope-${k}" data-pitch-scope="${k}" title="选择对齐范围">
                 <option value="sentence">仅标题句</option>
@@ -1548,11 +1873,23 @@
       app.querySelectorAll("[data-rec-play]").forEach(btn => {
         btn.addEventListener("click", () => playRecording(btn.dataset.recPlay, btn));
       });
+      app.querySelectorAll("[data-rec-asr]").forEach(btn => {
+        btn.addEventListener("click", () => runLocalPronunciationCheck(btn.dataset.recAsr));
+      });
       app.querySelectorAll("[data-rec-compare]").forEach(btn => {
         btn.addEventListener("click", () => runPitchComparison(btn.dataset.recCompare));
       });
       app.querySelectorAll("[data-rec-clear]").forEach(btn => {
         btn.addEventListener("click", () => clearRecording(btn.dataset.recClear));
+      });
+      app.querySelectorAll("[data-asr-scope]").forEach(sel => {
+        sel.addEventListener("change", () => runLocalPronunciationCheck(sel.dataset.asrScope, { forcedScope: sel.value }));
+      });
+      app.querySelectorAll("[data-asr-close]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const panel = document.getElementById(`asrPanel-${btn.dataset.asrClose}`);
+          if (panel) panel.hidden = true;
+        });
       });
       app.querySelectorAll("[data-pitch-scope]").forEach(sel => {
         sel.addEventListener("change", () => runPitchComparison(sel.dataset.pitchScope, { forcedScope: sel.value }));
@@ -1664,6 +2001,8 @@
       timingsCache = {};
       refAudioBufferCache = {};
       pitchScopeMap = {};
+      asrScopeMap = {};
+      asrTranscriptCache = {};
 
       const domainsMap = data.domains || {};
       const orderedKeys = [
