@@ -373,13 +373,87 @@
     @media (prefers-color-scheme: dark) {
       .d-ins { color: #fbbf24; }
     }
+    .asr-summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .asr-score-badge {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding-right: 12px;
+      border-right: 1px solid var(--border);
+    }
+    .asr-score-num {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .asr-score-num.good { color: #16a34a; }
+    .asr-score-num.warn { color: #d97706; }
+    @media (prefers-color-scheme: dark) {
+      .asr-score-num.good { color: #4ade80; }
+      .asr-score-num.warn { color: #fbbf24; }
+    }
+    .asr-score-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .asr-score-label {
+      font-weight: 600;
+      color: var(--text);
+      font-size: 13.5px;
+    }
+    .asr-issues {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      align-items: center;
+    }
+    .asr-issues-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    .issue-chip {
+      font-size: 12.5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
+    }
     .asr-raw {
       margin-top: 8px;
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--muted);
       background: color-mix(in srgb, var(--pill) 55%, var(--card));
       padding: 6px 10px;
       border-radius: 8px;
+    }
+    .asr-raw summary {
+      cursor: pointer;
+      user-select: none;
+      font-weight: 500;
+    }
+    .asr-raw-text {
+      margin-top: 6px;
+      line-height: 1.65;
+      color: var(--text);
     }
     .tok {
       border-radius: 4px;
@@ -1648,7 +1722,8 @@
       "今":"今","明":"明","昨":"昨","後":"后","週":"周","禮":"礼","拜":"拜","鐘":"钟",
       "分":"分","秒":"秒","點":"点","刻":"刻","半":"半","幾":"几","多":"多","少":"少",
       "嗎":"吗","呢":"呢","吧":"吧","啊":"啊","呀":"呀","哦":"哦","哈":"哈","啦":"啦",
-      "囉":"啰","嗎":"吗","過":"过","著":"着","了":"了","的":"的","地":"地","得":"得"
+      "囉":"啰","嗎":"吗","過":"过","著":"着","了":"了","的":"的","地":"地","得":"得",
+      "絕":"绝","並":"并","覆":"复","隨":"随"
     };
 
     function toSimplifiedApprox(str) {
@@ -1877,54 +1952,91 @@
 
       const ops = computeCharDiffOps(refClean, hypClean);
       let okCount = 0, subCount = 0, delCount = 0, insCount = 0;
+      // Re-inject original punctuation from refText so the diff reads like clean prose
       const subNotes = [];
       let homCount = 0;
-      const html = ops.map(op => {
+      const htmlParts = [];
+      const refRawChars = Array.from(String(refText || ""));
+      let rawCursor = 0;
+      const isIgnorable = (ch) => /[\s\p{P}\p{S}]/u.test(ch);
+
+      const flushPunct = () => {
+        while (rawCursor < refRawChars.length && isIgnorable(refRawChars[rawCursor])) {
+          htmlParts.push(escapeHtml(refRawChars[rawCursor]));
+          rawCursor++;
+        }
+      };
+
+      for (const op of ops) {
+        if (op.type === "ins") {
+          insCount++;
+          htmlParts.push(`<span class="d-ins" title="多读/识别冗余">${escapeHtml(op.hyp)}</span>`);
+          continue;
+        }
+        flushPunct();
+        const displayChar = rawCursor < refRawChars.length ? refRawChars[rawCursor++] : op.ref;
         if (op.type === "eq") {
           okCount++;
-          return `<span class="d-ok">${escapeHtml(op.ref)}</span>`;
-        }
-        if (op.type === "sub") {
+          htmlParts.push(`<span class="d-ok">${escapeHtml(displayChar)}</span>`);
+        } else if (op.type === "sub") {
           if (isSamePinyinHomophone(op.ref, op.hyp)) {
             okCount++;
             homCount++;
-            return `<span class="d-hom" title="同音字（识别为「${escapeHtml(op.hyp)}」，已忽略）">${escapeHtml(op.ref)}</span>`;
+            htmlParts.push(`<span class="d-hom" title="同音字（识别为「${escapeHtml(op.hyp)}」，已忽略）">${escapeHtml(displayChar)}</span>`);
+          } else {
+            subCount++;
+            subNotes.push({ ref: op.ref, hyp: op.hyp });
+            htmlParts.push(`<span class="d-sub" title="模型听到「${escapeHtml(op.hyp)}」">${escapeHtml(displayChar)}</span>`);
           }
-          subCount++;
-          subNotes.push(`「${op.ref}」→「${op.hyp}」`);
-          return `<span class="d-sub" title="识别为：${escapeHtml(op.hyp)}">${escapeHtml(op.ref)}</span>`;
-        }
-        if (op.type === "del") {
+        } else if (op.type === "del") {
           delCount++;
-          return `<span class="d-del" title="可能漏读">${escapeHtml(op.ref)}</span>`;
+          htmlParts.push(`<span class="d-del" title="可能漏读">${escapeHtml(displayChar)}</span>`);
         }
-        insCount++;
-        return `<span class="d-ins" title="多读/识别冗余">${escapeHtml(op.hyp)}</span>`;
-      }).join("");
+      }
+      flushPunct();
 
       const acc = Math.round((okCount / refClean.length) * 100);
+      let praise = "继续加油，可以放慢再读一遍";
+      let scoreCls = "";
+      if (acc >= 92) { praise = "很稳，吐字很清楚"; scoreCls = "good"; }
+      else if (acc >= 80) { praise = "整体清晰，留意标红字"; scoreCls = "warn"; }
+
+      const scopeLabel = scope === "sentence" ? "仅标题句" : (scope === "summary_head" ? "总结片段" : "整段全文");
+      const metaBits = [`读对 ${okCount}/${refClean.length} 字`];
+      if (subCount > 0) metaBits.push(`疑似读偏 ${subCount}`);
+      if (delCount > 0) metaBits.push(`漏读 ${delCount}`);
+      if (insCount > 0) metaBits.push(`多字 ${insCount}`);
+      if (homCount > 0) metaBits.push(`同音忽略 ${homCount}`);
+
+      const issuesHtml = subNotes.length
+        ? `<div class="asr-issues"><span class="asr-issues-title">重点核对：</span>${subNotes.slice(0, 10).map(n => `<span class="issue-chip">${escapeHtml(n.ref)} → ${escapeHtml(n.hyp)}</span>`).join("")}</div>`
+        : "";
+
       if (metricsEl) {
-        metricsEl.innerHTML = [
-          `<div class="metric-pill"><span>读音匹配率</span><strong>${acc}%</strong>（${okCount}/${refClean.length}）</div>`,
-          `<div class="metric-pill"><span>疑似读偏</span>${subCount} 字</div>`,
-          `<div class="metric-pill"><span>漏读</span>${delCount} 字</div>`,
-          homCount > 0 ? `<div class="metric-pill"><span>同音字已忽略</span>${homCount} 字</div>` : "",
-          insCount > 0 ? `<div class="metric-pill"><span>多读/多字</span>${insCount} 字</div>` : ""
-        ].join("");
+        metricsEl.innerHTML = `
+          <div class="asr-summary-row" style="width:100%;">
+            <div class="asr-score-badge">
+              <span class="asr-score-num ${scoreCls}">${acc}%</span>
+            </div>
+            <div class="asr-score-meta">
+              <span class="asr-score-label">${praise}</span>
+              <span>${metaBits.join(" · ")} · 范围：${scopeLabel}</span>
+            </div>
+          </div>
+          ${issuesHtml}
+        `;
       }
       if (diffEl) {
         diffEl.hidden = false;
-        diffEl.innerHTML = html;
+        diffEl.innerHTML = htmlParts.join("");
       }
       if (rawEl) {
         rawEl.hidden = false;
         const simHyp = toSimplifiedApprox(hypText.trim());
-        const subLine = subNotes.length ? ` ｜ 差异：${subNotes.slice(0, 12).join("，")}` : "";
-        rawEl.textContent = `本地模型听到的内容：${simHyp || "（空）"}${subLine}`;
+        rawEl.innerHTML = `<summary>展开查看本地模型听到的原文</summary><div class="asr-raw-text">${escapeHtml(simHyp || "（空）")}</div>`;
       }
       if (noteEl) {
-        const scopeLabel = scope === "sentence" ? "仅标题句" : (scope === "summary_head" ? "总结片段（自动）" : "整段全文");
-        noteEl.textContent = `已自动忽略简繁、英文大小写与同音字误报（虚线底）。红底＝疑似读偏；灰色删除线＝可能漏读。当前对比：${scopeLabel}。`;
+        noteEl.textContent = "图例：红底＝疑似读偏；灰色删除线＝漏读；虚线底＝同音字（已忽略）；橙字＝多字。";
       }
     }
 
@@ -2022,7 +2134,7 @@
           for (const c of cand) {
             const refC = normalizeForCharDiff(c.txt);
             if (!refC) continue;
-            if (c.sc === "full" && hypC.length < refC.length * 0.45) continue;
+            // Always prefer matching the actual read sentence span over counting unread sentences as omissions
             const ops = computeCharDiffOps(refC, hypC);
             const eq = ops.filter(o => o.type === "eq").length;
             const score = eq / Math.max(refC.length, hypC.length, 1);
@@ -2150,7 +2262,7 @@
           <div class="asr-progress-wrap" id="asrProgressWrap-${k}" hidden><div class="asr-progress-fill" id="asrProgressFill-${k}"></div></div>
           <div class="pitch-metrics" id="asrMetrics-${k}"></div>
           <div class="asr-diff" id="asrDiff-${k}" hidden></div>
-          <div class="asr-raw" id="asrRaw-${k}" hidden></div>
+          <details class="asr-raw" id="asrRaw-${k}" hidden></details>
           <div class="pitch-note" id="asrNote-${k}"></div>
         </div>
         <div class="pitch-panel" id="pitchPanel-${k}" hidden>
