@@ -653,7 +653,6 @@
       <button class="rec-btn" id="dockRecBtn">● 录音跟读</button>
       <button id="dockRecPlay" data-label="▶ 回放录音" disabled>▶ 回放录音</button>
       <button class="primary" id="dockRecAsr" disabled>🔍 逐字纠错</button>
-      <button class="ghost" id="dockRecCompare" disabled>📊 语调曲线</button>
       <button class="ghost" id="dockRecClear" disabled>🗑 清除</button>
       <div class="rec-meter" id="dockRecMeter" aria-hidden="true"><div class="rec-meter-fill" id="dockRecMeterFill"></div></div>
       <span class="rec-timer" id="dockRecTimer">00:00</span>
@@ -1092,7 +1091,6 @@
       const playBtn = document.getElementById("dockRecPlay");
       const clearBtn = document.getElementById("dockRecClear");
       const asrBtn = document.getElementById("dockRecAsr");
-      const compareBtn = document.getElementById("dockRecCompare");
       const timerEl = document.getElementById("dockRecTimer");
       const statusEl = document.getElementById("dockRecStatus");
 
@@ -1110,7 +1108,6 @@
         asrBtn.disabled = !hasRec || isAsrBusyHere;
         asrBtn.textContent = isAsrBusyHere ? "⏳ 识别中…" : "🔍 逐字纠错";
       }
-      if (compareBtn) compareBtn.disabled = !hasRec || !(domainItemsMap[key] && domainItemsMap[key].audioUrl);
       if (timerEl && !isRecHere) {
         timerEl.textContent = hasRec ? formatDuration(recordings[key].durationSec) : "00:00";
       }
@@ -2349,7 +2346,6 @@
       const recBtn = document.getElementById("dockRecBtn");
       const playBtn = document.getElementById("dockRecPlay");
       const asrBtn = document.getElementById("dockRecAsr");
-      const compareBtn = document.getElementById("dockRecCompare");
       const clearBtn = document.getElementById("dockRecClear");
       if (recBtn) recBtn.addEventListener("click", () => {
         const key = getActiveDomainKey();
@@ -2362,10 +2358,6 @@
       if (asrBtn) asrBtn.addEventListener("click", () => {
         const key = getActiveDomainKey();
         if (key) runLocalPronunciationCheck(key);
-      });
-      if (compareBtn) compareBtn.addEventListener("click", () => {
-        const key = getActiveDomainKey();
-        if (key) runPitchComparison(key);
       });
       if (clearBtn) clearBtn.addEventListener("click", () => {
         const key = getActiveDomainKey();
