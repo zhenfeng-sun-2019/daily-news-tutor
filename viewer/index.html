@@ -351,15 +351,102 @@
     .asr-panel {
       width: min(680px, 100%);
       max-height: calc(100vh - 132px);
-      overflow-y: auto;
-      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0;
       border-radius: 16px;
       border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
       background: var(--card);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
     }
+    .asr-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+      flex-shrink: 0;
+    }
+    .asr-modal-body {
+      overflow-y: auto;
+      padding: 14px 18px 18px;
+      flex: 1;
+      min-height: 0;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--muted) 40%, transparent) transparent;
+    }
+    .asr-modal-body::-webkit-scrollbar {
+      width: 6px;
+    }
+    .asr-modal-body::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .asr-modal-body::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted) 38%, transparent);
+      border-radius: 999px;
+    }
+    .asr-close-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--pill);
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .asr-close-btn:hover {
+      background: var(--danger-soft);
+      border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+      color: var(--danger);
+    }
+    @keyframes asrSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes asrIndeterminate {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(300%); }
+    }
+    .asr-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 28px 16px 24px;
+      text-align: center;
+    }
+    .asr-loading[hidden] { display: none; }
+    .asr-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid var(--pill);
+      border-top-color: var(--accent);
+      animation: asrSpin 0.8s linear infinite;
+    }
+    .asr-loading-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .asr-loading-sub {
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 360px;
+    }
     .asr-progress-wrap {
-      margin: 6px 0 4px;
+      width: min(320px, 90%);
+      margin: 2px auto 0;
       height: 6px;
       border-radius: 999px;
       background: var(--pill);
@@ -370,7 +457,12 @@
       width: 0%;
       height: 100%;
       background: var(--accent);
+      border-radius: 999px;
       transition: width 0.15s ease;
+    }
+    .asr-progress-fill.indeterminate {
+      width: 35% !important;
+      animation: asrIndeterminate 1.2s ease-in-out infinite;
     }
     .asr-diff {
       margin-top: 10px;
@@ -736,23 +828,24 @@
 
   <div class="asr-backdrop" id="asrModalBackdrop" hidden>
     <div class="asr-panel" id="asrModalPanel" role="dialog" aria-modal="true" aria-label="本地语音识别 · 逐字发音纠错">
-      <div class="pitch-head">
+      <div class="asr-modal-head">
         <span class="pitch-title">本地语音识别 · 逐字发音纠错（Whisper small）</span>
-        <div class="pitch-controls">
-          <select id="asrModalScope" title="选择对比范围">
-            <option value="full">全文（含题目）</option>
-            <option value="sentence">仅题目句</option>
-          </select>
-          <button class="ghost" id="asrModalClose">收起</button>
-        </div>
+        <button class="asr-close-btn" id="asrModalClose" aria-label="关闭" title="关闭">×</button>
       </div>
-      <div class="audio-hint" id="asrModalStatus"></div>
-      <div class="asr-progress-wrap" id="asrModalProgressWrap" hidden><div class="asr-progress-fill" id="asrModalProgressFill"></div></div>
-      <div class="pitch-metrics" id="asrModalMetrics"></div>
-      <div class="asr-diff" id="asrModalDiff" hidden></div>
-      <div class="asr-detail-card" id="asrModalDetail" hidden></div>
-      <details class="asr-raw" id="asrModalRaw" hidden></details>
-      <div class="pitch-note" id="asrModalNote"></div>
+      <div class="asr-modal-body">
+        <div class="audio-hint" id="asrModalStatus"></div>
+        <div class="asr-loading" id="asrModalLoading" hidden>
+          <div class="asr-spinner" aria-hidden="true"></div>
+          <div class="asr-loading-title" id="asrModalLoadingTitle">正在准备本地语音识别…</div>
+          <div class="asr-loading-sub" id="asrModalLoadingSub">音频全程只在本机内存中处理，不会上传。</div>
+          <div class="asr-progress-wrap" id="asrModalProgressWrap"><div class="asr-progress-fill indeterminate" id="asrModalProgressFill"></div></div>
+        </div>
+        <div class="pitch-metrics" id="asrModalMetrics"></div>
+        <div class="asr-diff" id="asrModalDiff" hidden></div>
+        <div class="asr-detail-card" id="asrModalDetail" hidden></div>
+        <details class="asr-raw" id="asrModalRaw" hidden></details>
+        <div class="pitch-note" id="asrModalNote"></div>
+      </div>
     </div>
   </div>
 
@@ -2261,7 +2354,7 @@
             </div>
             <div class="asr-score-meta">
               <span class="asr-score-label">${praise}</span>
-              <span>${metaBits.join(" · ")} · 范围：${scopeLabel}</span>
+              <span>${metaBits.join(" · ")}</span>
             </div>
           </div>
           ${issuesHtml}
@@ -2295,19 +2388,35 @@
       }
     }
 
-    async function runLocalPronunciationCheck(domainKey, { forcedScope = null } = {}) {
+    async function runLocalPronunciationCheck(domainKey) {
       const rec = recordings[domainKey];
       const item = domainItemsMap[domainKey];
       const backdrop = document.getElementById("asrModalBackdrop");
       const statusEl = document.getElementById("asrModalStatus");
-      const progressWrap = document.getElementById("asrModalProgressWrap");
+      const loadingEl = document.getElementById("asrModalLoading");
+      const loadingTitleEl = document.getElementById("asrModalLoadingTitle");
+      const loadingSubEl = document.getElementById("asrModalLoadingSub");
       const progressFill = document.getElementById("asrModalProgressFill");
       const metricsEl = document.getElementById("asrModalMetrics");
       const diffEl = document.getElementById("asrModalDiff");
       const rawEl = document.getElementById("asrModalRaw");
       const noteEl = document.getElementById("asrModalNote");
-      const scopeSel = document.getElementById("asrModalScope");
       if (!rec || !item || !backdrop) return;
+
+      const setLoading = (show, title = "", sub = "", pct = null) => {
+        if (loadingEl) loadingEl.hidden = !show;
+        if (!show) return;
+        if (loadingTitleEl && title) loadingTitleEl.textContent = title;
+        if (loadingSubEl && sub) loadingSubEl.textContent = sub;
+        if (progressFill) {
+          if (pct === null) {
+            progressFill.classList.add("indeterminate");
+          } else {
+            progressFill.classList.remove("indeterminate");
+            progressFill.style.width = `${pct}%`;
+          }
+        }
+      };
 
       const myRunId = ++asrRunId;
       activeAsrDomainKey = domainKey;
@@ -2319,27 +2428,18 @@
       if (detailEl) { detailEl.hidden = true; detailEl.innerHTML = ""; }
       if (rawEl) rawEl.hidden = true;
       if (metricsEl) metricsEl.innerHTML = "";
-      if (noteEl) noteEl.textContent = "音频全程只在本机内存中处理，不会上传。";
+      if (statusEl) statusEl.textContent = "";
+      if (noteEl) noteEl.textContent = "";
       updateRecButtonsUI(domainKey);
 
       try {
         await ensureTimingsLoaded(domainKey);
         if (myRunId !== asrRunId) return;
-        const sentenceEnd = getSentenceEndSec(domainKey);
-        let scope = forcedScope || asrScopeMap[domainKey] || (item.summary ? "full" : "sentence");
-        if (scope === "summary_head") scope = "full";
-        if (!item.summary) scope = "sentence";
+        const scope = item.summary ? "full" : "sentence";
         asrScopeMap[domainKey] = scope;
-        if (scopeSel) scopeSel.value = scope;
-
-        function pickRefText(sc) {
-          if (sc === "sentence") return item.sentence || "";
-          return [item.sentence, item.summary].filter(Boolean).join("\n");
-        }
-        function chooseBestScope() {
-          if (forcedScope) return forcedScope === "sentence" ? "sentence" : "full";
-          return item.summary ? "full" : "sentence";
-        }
+        const refText = scope === "sentence"
+          ? (item.sentence || "")
+          : [item.sentence, item.summary].filter(Boolean).join("\n");
 
         const selectedModel = ASR_MODEL_ID;
         asrModelId = selectedModel;
@@ -2347,41 +2447,39 @@
         // Reuse cached transcript for the same recording blob and same model
         const cached = asrTranscriptCache[domainKey];
         if (cached && cached.blobRef === rec.blob && cached.modelId === selectedModel) {
+          setLoading(false);
           if (statusEl) statusEl.textContent = "已用本地缓存识别结果完成对比（零上传）";
-          if (progressWrap) progressWrap.hidden = true;
-          const autoScope = chooseBestScope(cached.text);
-          asrScopeMap[domainKey] = autoScope;
-          if (scopeSel) scopeSel.value = autoScope;
-          renderAsrDiffResult(domainKey, pickRefText(autoScope, cached.text), cached.text, autoScope);
+          renderAsrDiffResult(domainKey, refText, cached.text, scope);
           settled = true;
           return;
         }
 
-        if (statusEl) statusEl.textContent = `正在加载 ${getModelShortLabel(selectedModel)}（首次下载后浏览器缓存，离线可用）…`;
-        if (progressWrap) progressWrap.hidden = false;
-        if (progressFill) progressFill.style.width = "8%";
+        setLoading(
+          true,
+          "正在加载本地语音模型…",
+          `${getModelShortLabel(selectedModel)}，首次加载后浏览器缓存，离线可用`,
+          null
+        );
 
         const transcriber = await getLocalAsrPipeline(selectedModel, (info) => {
           if (settled || myRunId !== asrRunId || !info) return;
           const fileName = info.file ? String(info.file).split("/").pop() : "模型文件";
           if (info.status === "progress" && typeof info.progress === "number") {
             const pct = Math.min(99, Math.max(5, Math.round(info.progress)));
-            if (progressFill) progressFill.style.width = `${pct}%`;
-            if (statusEl) {
-              statusEl.textContent = pct >= 99
-                ? `模型文件已就绪（${fileName}），正在初始化 WASM 引擎（首次约需 5–15 秒）…`
-                : `正在读取/加载本地模型（${fileName}）… ${pct}%`;
+            if (pct >= 99) {
+              setLoading(true, "正在初始化本地推理引擎…", `模型文件 ${fileName} 已就绪，首次约需 5–15 秒`, null);
+            } else {
+              setLoading(true, `正在加载本地模型… ${pct}%`, `${fileName} · 音频全程不上传`, pct);
             }
           } else if (info.status === "done") {
-            if (statusEl) statusEl.textContent = `已完成下载 ${fileName}，正在初始化本地推理引擎…`;
+            setLoading(true, "正在初始化本地推理引擎…", `${fileName} 下载完成`, null);
           } else if (info.status === "ready") {
-            if (progressFill) progressFill.style.width = "100%";
+            setLoading(true, "正在准备识别…", "马上开始分析你的跟读录音", null);
           }
         });
 
         if (myRunId !== asrRunId) return;
-        if (progressWrap) progressWrap.hidden = true;
-        if (statusEl) statusEl.textContent = "正在本机识别你的语音（音频不上传，长段落约需 5–20 秒）…";
+        setLoading(true, "正在本机识别你的语音…", "长段落约需 5–20 秒，请稍候（音频不会上传）", null);
 
         const audioData = await blobTo16kMonoFloat32(rec.blob);
         const result = await transcriber(audioData, {
@@ -2395,16 +2493,14 @@
         const hypText = result && result.text ? String(result.text) : "";
         asrTranscriptCache[domainKey] = { blobRef: rec.blob, modelId: selectedModel, text: hypText };
 
-        const autoScope = chooseBestScope(hypText);
-        asrScopeMap[domainKey] = autoScope;
-        if (scopeSel) scopeSel.value = autoScope;
+        setLoading(false);
         if (statusEl) statusEl.textContent = "识别完成（全程本机运行，未上传音频）";
-        renderAsrDiffResult(domainKey, pickRefText(autoScope, hypText), hypText, autoScope);
+        renderAsrDiffResult(domainKey, refText, hypText, scope);
         settled = true;
       } catch (err) {
         settled = true;
         if (myRunId !== asrRunId) return;
-        if (progressWrap) progressWrap.hidden = true;
+        setLoading(false);
         if (statusEl) {
           statusEl.innerHTML = `<span class="rec-status error">本地识别失败：${escapeHtml(err && err.message ? err.message : "未知错误")}</span>`;
         }
@@ -2463,14 +2559,9 @@
       });
       const asrModalClose = document.getElementById("asrModalClose");
       const asrModalBackdrop = document.getElementById("asrModalBackdrop");
-      const asrModalScope = document.getElementById("asrModalScope");
       if (asrModalClose) asrModalClose.addEventListener("click", closeAsrModal);
       if (asrModalBackdrop) asrModalBackdrop.addEventListener("click", (e) => {
         if (e.target === asrModalBackdrop) closeAsrModal();
-      });
-      if (asrModalScope) asrModalScope.addEventListener("change", () => {
-        const key = activeAsrDomainKey || getActiveDomainKey();
-        if (key && recordings[key]) runLocalPronunciationCheck(key, { forcedScope: asrModalScope.value });
       });
     }
 
