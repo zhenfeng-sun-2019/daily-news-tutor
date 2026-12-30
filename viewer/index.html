@@ -1660,11 +1660,12 @@
     async function getLocalAsrPipeline(onProgress) {
       if (!asrPipelinePromise) {
         asrPipelinePromise = (async () => {
-          const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0");
+          const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
           const { pipeline } = mod;
           return await pipeline("automatic-speech-recognition", "onnx-community/whisper-base", {
             device: "wasm",
             dtype: "q8",
+            session_options: { graphOptimizationLevel: "basic" },
             progress_callback: onProgress
           });
         })().catch(err => {
