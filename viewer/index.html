@@ -1473,24 +1473,34 @@
       }
     }
 
-    function applyFallbackWordHighlight(domainKey) {
+    function buildAlignedRecHighlight(domainKey, chunks, fallbackDurSec) {
       const item = domainItemsMap[domainKey];
-      if (!item) return { ok: false, charEvents: [], refTotalSec: 1 };
+      if (!item || !Array.isArray(chunks) || !chunks.length) {
+        return { ok: false, charEvents: [] };
+      }
       const sentenceEl = document.getElementById(`sentence-${domainKey}`);
       const summaryEl = document.getElementById(`summary-${domainKey}`);
-      const tokens = [];
+
+      const words = []; // { norm, cleanStart, cleanEnd }
+      let refClean = "";
       const wrap = (text) => {
         let html = "";
+        const pushToken = (seg) => {
+          const norm = normalizeForCharDiff(seg);
+          const idx = words.length;
+          const cleanStart = refClean.length;
+          if (norm) refClean += norm;
+          const cleanEnd = refClean.length;
+          words.push({ norm, cleanStart, cleanEnd });
+          html += `<span class="tok" data-tok-idx="${idx}">${escapeHtml(seg)}</span>`;
+        };
         if (zhSegmenter) {
           for (const part of zhSegmenter.segment(text)) {
-            const seg = part.segment;
             if (!part.isWordLike) {
-              html += escapeHtml(seg);
+              html += escapeHtml(part.segment);
               continue;
             }
-            const idx = tokens.length;
-            tokens.push({ text: seg, weight: Math.max(1, Array.from(seg).length) });
-            html += `<span class="tok" data-tok-idx="${idx}">${escapeHtml(seg)}</span>`;
+            pushToken(part.segment);
           }
         } else {
           for (const ch of Array.from(text)) {
@@ -1498,38 +1508,135 @@
               html += escapeHtml(ch);
               continue;
             }
-            const idx = tokens.length;
-            tokens.push({ text: ch, weight: 1 });
-            html += `<span class="tok" data-tok-idx="${idx}">${escapeHtml(ch)}</span>`;
+            pushToken(ch);
           }
         }
         return html;
       };
-      if (sentenceEl && item.sentence) sentenceEl.innerHTML = wrap(item.sentence);
-      if (summaryEl && item.summary) summaryEl.innerHTML = wrap(item.summary);
-      const totalWeight = tokens.reduce((s, tk) => s + tk.weight, 0) || 1;
-      let acc = 0;
-      const charEvents = tokens.map(tk => {
-        const t = acc / totalWeight;
-        acc += tk.weight;
-        return { t, text: tk.text };
-      });
-      return { ok: charEvents.length > 0, charEvents, refTotalSec: 1 };
+
+      const sentHtml = (sentenceEl && item.sentence) ? wrap(item.sentence) : null;
+      const sumHtml = (summaryEl && item.summary) ? wrap(item.summary) : null;
+      if (!refClean.length || !words.length) return { ok: false, charEvents: [] };
+
+      const refChars = Array.from(refClean);
+      // Map each char index in refClean -> word index
+      const charToWord = new Int32Array(refChars.length).fill(-1);
+      for (let wi = 0; wi < words.length; wi++) {
+        for (let ci = words[wi].cleanStart; ci < words[wi].cleanEnd; ci++) {
+          if (ci < charToWord.length) charToWord[ci] = wi;
+        }
+      }
+
+      const findBestSpan = (needle, searchFrom) => {
+        const nLen = needle.length;
+        if (!nLen) return null;
+        const nChars = Array.from(needle);
+        const candidates = new Set();
+
+        const collectHits = (startPos) => {
+          if (nLen >= 2) {
+            for (let k = 0; k <= nLen - 2; k += Math.max(1, Math.floor(nLen / 8))) {
+              const bg = needle.slice(k, k + 2);
+              let pos = refClean.indexOf(bg, startPos);
+              let tries = 0;
+              while (pos !== -1 && tries < 10) {
+                const est = Math.max(0, pos - k);
+                candidates.add(est);
+                pos = refClean.indexOf(bg, pos + 1);
+                tries++;
+              }
+            }
+          } else {
+            const pos = refClean.indexOf(needle, startPos);
+            if (pos !== -1) candidates.add(pos);
+          }
+        };
+
+        collectHits(searchFrom);
+        if (candidates.size === 0 && searchFrom > 0) {
+          collectHits(0);
+        }
+        if (candidates.size === 0) return null;
+
+        let best = null;
+        let bestScore = 0;
+        const minScore = nLen <= 2 ? 1 : Math.max(2, Math.ceil(nLen * 0.35));
+
+        for (const startIdx of candidates) {
+          const endIdx = Math.min(refChars.length, startIdx + nLen + 4);
+          const winStr = refChars.slice(startIdx, endIdx).join("");
+          const wChars = Array.from(winStr);
+          // Quick LCS between nChars and wChars
+          const rows = nChars.length;
+          const cols = wChars.length;
+          const dp = new Uint16Array((cols + 1));
+          for (let i = 1; i <= rows; i++) {
+            let prev = 0;
+            for (let j = 1; j <= cols; j++) {
+              const tmp = dp[j];
+              if (nChars[i - 1] === wChars[j - 1]) dp[j] = prev + 1;
+              else if (dp[j - 1] > dp[j]) dp[j] = dp[j - 1];
+              prev = tmp;
+            }
+          }
+          const score = dp[cols];
+          if (score > bestScore || (score === bestScore && best && Math.abs(startIdx - searchFrom) < Math.abs(best.start - searchFrom))) {
+            bestScore = score;
+            best = { start: startIdx, end: Math.min(refChars.length, startIdx + nLen) };
+          }
+        }
+        return bestScore >= minScore ? best : null;
+      };
+
+      const charEvents = [];
+      let searchCursor = 0;
+      const totalDur = Math.max(0.2, Number(fallbackDurSec || 1));
+
+      for (const ch of chunks) {
+        const cNorm = normalizeForCharDiff(ch && ch.text ? ch.text : "");
+        if (!cNorm) continue;
+        const ts = Array.isArray(ch.timestamp) ? ch.timestamp : [0, null];
+        const startSec = Number.isFinite(ts[0]) ? Math.max(0, Number(ts[0])) : 0;
+        const endSec = Number.isFinite(ts[1]) && Number(ts[1]) > startSec
+          ? Number(ts[1])
+          : Math.max(startSec + 0.4, Math.min(totalDur, startSec + cNorm.length * 0.22));
+
+        const span = findBestSpan(cNorm, searchCursor);
+        if (!span) continue;
+        searchCursor = Math.min(refChars.length, span.end);
+
+        const matchedWordIndices = [];
+        let lastWi = -1;
+        for (let ci = span.start; ci < span.end; ci++) {
+          const wi = charToWord[ci];
+          if (wi >= 0 && wi !== lastWi) {
+            matchedWordIndices.push(wi);
+            lastWi = wi;
+          }
+        }
+        const dur = Math.max(0.1, endSec - startSec);
+        matchedWordIndices.forEach((wi, idx) => {
+          const t = startSec + (dur * idx) / Math.max(1, matchedWordIndices.length);
+          charEvents.push({ t, wordIdx: wi });
+        });
+      }
+
+      if (!charEvents.length) return { ok: false, charEvents: [] };
+      charEvents.sort((a, b) => a.t - b.t);
+      if (sentHtml !== null) sentenceEl.innerHTML = sentHtml;
+      if (sumHtml !== null) summaryEl.innerHTML = sumHtml;
+      return { ok: true, charEvents };
     }
 
-    function startRecSyncLoop(domainKey, events, refTotalSec, fallbackDurSec) {
+    function startRecSyncLoop(domainKey, events) {
       const scopeEl = document.getElementById(`card-${domainKey}`);
       if (!scopeEl || !events.length) return;
-      const totalRef = Math.max(0.01, Number(refTotalSec || 1));
       const tick = () => {
         if (activeRecPlayKey !== domainKey || recPlayer.ended) return;
-        const recDur = (Number.isFinite(recPlayer.duration) && recPlayer.duration > 0)
-          ? recPlayer.duration
-          : Math.max(0.1, Number(fallbackDurSec || 1));
-        const scaledTime = Math.min(totalRef, Math.max(0, (recPlayer.currentTime / recDur) * totalRef));
-        const idx = findActiveEventIdx(events, scaledTime);
+        const idx = findActiveEventIdx(events, recPlayer.currentTime);
         if (idx >= 0) {
-          const el = scopeEl.querySelector(`[data-tok-idx="${idx}"]`);
+          const targetWordIdx = events[idx].wordIdx;
+          const el = scopeEl.querySelector(`[data-tok-idx="${targetWordIdx}"]`);
           if (el && el !== activeTokenEl) {
             if (activeTokenEl) activeTokenEl.classList.remove("active");
             el.classList.add("active");
@@ -1556,28 +1663,21 @@
       activeRecPlayKey = domainKey;
       activeRecPlayBtn = btn;
 
-      recPlayer.play().then(async () => {
-        if (activeRecPlayKey !== domainKey) return;
-        const timings = await ensureTimingsLoaded(domainKey);
-        if (activeRecPlayKey !== domainKey || recPlayer.ended) return;
-        const trackEvents = timings && timings.normal && Array.isArray(timings.normal.events)
-          ? timings.normal.events
-          : [];
-        let syncInfo;
-        let refTotalSec = 1;
-        if (trackEvents.length > 0) {
-          syncInfo = applyTokenHighlight(domainKey, trackEvents, "full");
-          const last = trackEvents[trackEvents.length - 1];
-          refTotalSec = Math.max(
-            0.1,
-            Number(timings.normal.duration || (Number(last.t || 0) + Number(last.d || 0.2)))
-          );
-        } else {
-          syncInfo = applyFallbackWordHighlight(domainKey);
-          refTotalSec = syncInfo.refTotalSec;
-        }
+      const cached = asrTranscriptCache[domainKey];
+      const hasChunks = cached && cached.blobRef === rec.blob && Array.isArray(cached.chunks) && cached.chunks.length > 0;
+      const syncInfo = hasChunks
+        ? buildAlignedRecHighlight(domainKey, cached.chunks, rec.durationSec)
+        : { ok: false, charEvents: [] };
+
+      if (!hasChunks) {
+        setRecStatus(domainKey, "回放中 · 先点一次「逐字纠错」可按实际位置同步光标");
+      } else if (!syncInfo.ok) {
+        setRecStatus(domainKey, "回放中（未匹配到原稿片段，跳过光标）");
+      }
+
+      recPlayer.play().then(() => {
         if (syncInfo.ok && activeRecPlayKey === domainKey && !recPlayer.ended) {
-          startRecSyncLoop(domainKey, syncInfo.charEvents, refTotalSec, rec.durationSec);
+          startRecSyncLoop(domainKey, syncInfo.charEvents);
         }
       }).catch(err => {
         stopRecReplay();
@@ -2349,9 +2449,21 @@
               language: "chinese",
               task: "transcribe",
               chunk_length_s: 30,
-              stride_length_s: 5
+              stride_length_s: 5,
+              return_timestamps: true
             });
-            self.postMessage({ id, type: "result", text: result && result.text ? String(result.text) : "" });
+            const chunks = (result && Array.isArray(result.chunks))
+              ? result.chunks.map(c => ({
+                  text: c && c.text ? String(c.text) : "",
+                  timestamp: Array.isArray(c && c.timestamp) ? c.timestamp : [0, null]
+                }))
+              : [];
+            self.postMessage({
+              id,
+              type: "result",
+              text: result && result.text ? String(result.text) : "",
+              chunks
+            });
           } catch (err) {
             self.postMessage({ id, type: "error", message: err && err.message ? err.message : String(err) });
           }
@@ -2370,7 +2482,7 @@
           if (cb.onInferStart) cb.onInferStart();
         } else if (msg.type === "result") {
           asrWorkerCallbacks.delete(msg.id);
-          cb.resolve(msg.text || "");
+          cb.resolve({ text: msg.text || "", chunks: Array.isArray(msg.chunks) ? msg.chunks : [] });
         } else if (msg.type === "error") {
           asrWorkerCallbacks.delete(msg.id);
           cb.reject(new Error(msg.message || "Worker 识别失败"));
@@ -2687,8 +2799,15 @@
         };
 
         let hypText = "";
+        let hypChunks = [];
         if (typeof Worker !== "undefined") {
-          hypText = await runWhisperInWorker(selectedModel, audioData, onProgress, onInferStart);
+          const workerRes = await runWhisperInWorker(selectedModel, audioData, onProgress, onInferStart);
+          if (workerRes && typeof workerRes === "object") {
+            hypText = workerRes.text ? String(workerRes.text) : "";
+            hypChunks = Array.isArray(workerRes.chunks) ? workerRes.chunks : [];
+          } else {
+            hypText = workerRes ? String(workerRes) : "";
+          }
         } else {
           const transcriber = await getLocalAsrPipeline(selectedModel, onProgress);
           if (myRunId !== asrRunId) return;
@@ -2697,12 +2816,19 @@
             language: "chinese",
             task: "transcribe",
             chunk_length_s: 30,
-            stride_length_s: 5
+            stride_length_s: 5,
+            return_timestamps: true
           });
           hypText = result && result.text ? String(result.text) : "";
+          hypChunks = (result && Array.isArray(result.chunks))
+            ? result.chunks.map(c => ({
+                text: c && c.text ? String(c.text) : "",
+                timestamp: Array.isArray(c && c.timestamp) ? c.timestamp : [0, null]
+              }))
+            : [];
         }
         if (myRunId !== asrRunId) return;
-        asrTranscriptCache[domainKey] = { blobRef: rec.blob, modelId: selectedModel, text: hypText };
+        asrTranscriptCache[domainKey] = { blobRef: rec.blob, modelId: selectedModel, text: hypText, chunks: hypChunks };
 
         setLoading(false);
         if (statusEl) statusEl.textContent = "识别完成（全程本机运行，未上传音频）";
