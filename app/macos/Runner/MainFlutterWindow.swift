@@ -144,16 +144,17 @@ class NativeMicRecorder {
   }
 
   func stop(result: @escaping FlutterResult) {
-    let (data, path) = stopInternal()
-    guard let outPath = path, !data.isEmpty else {
+    let (rawData, path) = stopInternal()
+    guard let outPath = path, !rawData.isEmpty else {
       result([
         "path": path ?? "",
-        "bytes": data.count,
+        "bytes": rawData.count,
         "durationSec": 0.0,
       ])
       return
     }
 
+    let data = Self.normalizePcm16(rawData)
     let wavData = Self.wrapWavHeader(pcm: data, sampleRate: UInt32(targetSampleRate), channels: 1)
     do {
       let fileURL = URL(fileURLWithPath: outPath)
@@ -171,6 +172,42 @@ class NativeMicRecorder {
     } catch {
       result(FlutterError(code: "WRITE_ERR", message: "写入 WAV 失败：\(error.localizedDescription)", details: nil))
     }
+  }
+
+  /// Soft peak normalization to ~-3 dB (capped at 6x gain) so raw MacBook mic
+  /// recordings sound closer in volume to mastered TTS audio without clipping.
+  private static func normalizePcm16(_ pcm: Data) -> Data {
+    let sampleCount = pcm.count / 2
+    guard sampleCount > 0 else { return pcm }
+
+    var out = pcm
+    out.withUnsafeMutableBytes { rawBuf in
+      guard let samples = rawBuf.bindMemory(to: Int16.self).baseAddress else { return }
+      var peak: Int32 = 0
+      for i in 0..<sampleCount {
+        let v = abs(Int32(samples[i]))
+        if v > peak { peak = v }
+      }
+      // Skip pure silence/noise floor so background hiss isn't boosted.
+      guard peak > 120 else { return }
+
+      let targetPeak: Double = 32767.0 * 0.708 // ~-3 dBFS
+      let gain = min(6.0, max(1.0, targetPeak / Double(peak)))
+      if gain <= 1.05 { return }
+
+      for i in 0..<sampleCount {
+        let scaled = (Double(samples[i]) * gain) / 32767.0
+        let limited: Double
+        if abs(scaled) > 0.95 {
+          limited = tanh(scaled)
+        } else {
+          limited = scaled
+        }
+        let clamped = max(-32767.0, min(32767.0, limited * 32767.0))
+        samples[i] = Int16(clamped)
+      }
+    }
+    return out
   }
 
   @discardableResult

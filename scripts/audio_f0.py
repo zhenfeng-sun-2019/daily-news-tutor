@@ -3,7 +3,7 @@
 Uses Microsoft Edge neural voices via `edge-tts` for zero-cost V1 prototyping
 (no extra API key required). Default voices:
   - zh: `zh-CN-YunyangNeural` (override via `TTS_VOICE`)
-  - ja: `ja-JP-NanamiNeural` (override via `TTS_VOICE_JA`)
+  - ja: `ja-JP-KeitaNeural` (override via `TTS_VOICE_JA`)
 
 Generates **1 MP3 per domain** (`<data_dir>/audio/<domain>.mp3`, reading
 `sentence + summary` at normal speed) plus `<data_dir>/audio/<domain>-timings.json`.
@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_VOICE = "zh-CN-YunyangNeural"
-DEFAULT_VOICE_JA = "ja-JP-NanamiNeural"
+DEFAULT_VOICE_JA = "ja-JP-KeitaNeural"
 TICKS_PER_SECOND = 10_000_000
 
 
