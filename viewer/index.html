@@ -1667,7 +1667,7 @@
       "期欺漆",
       "其奇齐旗骑",
       "机基积激鸡",
-      "及级极即",
+      "及级极即吉集急",
       "技计记继纪际",
       "制智治至致质置志",
       "布部步",
@@ -1923,7 +1923,7 @@
         rawEl.textContent = `本地模型听到的内容：${simHyp || "（空）"}${subLine}`;
       }
       if (noteEl) {
-        const scopeLabel = scope === "sentence" ? "仅标题句" : (scope === "summary_head" ? "总结开头" : "整段全文");
+        const scopeLabel = scope === "sentence" ? "仅标题句" : (scope === "summary_head" ? "总结片段（自动）" : "整段全文");
         noteEl.textContent = `已自动忽略简繁、英文大小写与同音字误报（虚线底）。红底＝疑似读偏；灰色删除线＝可能漏读。当前对比：${scopeLabel}。`;
       }
     }
@@ -1972,11 +1972,39 @@
         asrScopeMap[domainKey] = scope;
         if (scopeSel) scopeSel.value = scope;
 
-        function pickRefText(sc) {
+        function buildSummaryPrefixes(summaryText) {
+          if (!summaryText) return [];
+          const parts = summaryText.match(/[^。！？]+[。！？]?/g) || [summaryText];
+          const prefixes = [];
+          let acc = "";
+          for (const p of parts) {
+            acc += p;
+            if (acc.trim()) prefixes.push(acc.trim());
+          }
+          return prefixes;
+        }
+        function pickRefText(sc, hypText = "") {
           if (sc === "sentence") return item.sentence || "";
           if (sc === "summary_head" && item.summary) {
-            const firstClause = item.summary.split(/[。！？]/)[0];
-            return firstClause || item.summary.slice(0, 40);
+            const prefixes = buildSummaryPrefixes(item.summary);
+            if (!prefixes.length) return item.summary;
+            if (!hypText) return prefixes[0];
+            const hypC = normalizeForCharDiff(hypText);
+            // Choose the summary sentence boundary whose length & overlap best fits what was read
+            let bestTxt = prefixes[0];
+            let bestScore = -1;
+            for (const cand of prefixes) {
+              const refC = normalizeForCharDiff(cand);
+              if (!refC) continue;
+              const ops = computeCharDiffOps(refC, hypC);
+              const eq = ops.filter(o => o.type === "eq").length;
+              const score = eq / Math.max(refC.length, hypC.length, 1);
+              if (score > bestScore) {
+                bestScore = score;
+                bestTxt = cand;
+              }
+            }
+            return bestTxt;
           }
           return [item.sentence, item.summary].filter(Boolean).join("");
         }
@@ -1985,16 +2013,15 @@
           const hypC = normalizeForCharDiff(hypText);
           if (!hypC || !item.summary) return "sentence";
           const cand = [
-            { sc: "sentence", txt: pickRefText("sentence") },
-            { sc: "summary_head", txt: pickRefText("summary_head") },
-            { sc: "full", txt: pickRefText("full") }
+            { sc: "sentence", txt: pickRefText("sentence", hypText) },
+            { sc: "summary_head", txt: pickRefText("summary_head", hypText) },
+            { sc: "full", txt: pickRefText("full", hypText) }
           ];
           let best = cand[0].sc;
           let bestScore = -1;
           for (const c of cand) {
             const refC = normalizeForCharDiff(c.txt);
             if (!refC) continue;
-            // Skip full passage if user only recorded a short clip (< 45% of full chars)
             if (c.sc === "full" && hypC.length < refC.length * 0.45) continue;
             const ops = computeCharDiffOps(refC, hypC);
             const eq = ops.filter(o => o.type === "eq").length;
@@ -2022,7 +2049,7 @@
           const autoScope = chooseBestScope(cached.text);
           asrScopeMap[domainKey] = autoScope;
           if (scopeSel) scopeSel.value = autoScope;
-          renderAsrDiffResult(domainKey, pickRefText(autoScope), cached.text, autoScope);
+          renderAsrDiffResult(domainKey, pickRefText(autoScope, cached.text), cached.text, autoScope);
           settled = true;
           return;
         }
@@ -2069,7 +2096,7 @@
         asrScopeMap[domainKey] = autoScope;
         if (scopeSel) scopeSel.value = autoScope;
         if (statusEl) statusEl.textContent = "识别完成（全程本机运行，未上传音频）";
-        renderAsrDiffResult(domainKey, pickRefText(autoScope), hypText, autoScope);
+        renderAsrDiffResult(domainKey, pickRefText(autoScope, hypText), hypText, autoScope);
         settled = true;
       } catch (err) {
         settled = true;
@@ -2113,7 +2140,7 @@
               </select>
               <select id="asrScope-${k}" data-asr-scope="${k}" title="选择对比范围">
                 <option value="sentence">仅标题句</option>
-                <option value="summary_head">总结开头</option>
+                <option value="summary_head">总结片段（自动）</option>
                 <option value="full">整段全文</option>
               </select>
               <button class="ghost" data-asr-close="${k}">收起</button>
