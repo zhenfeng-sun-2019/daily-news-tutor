@@ -63,8 +63,13 @@ class _HomeScreenState extends State<HomeScreen> {
   // TTS playback state
   String? _activeTtsDomain;
   String? _activeTtsMode; // 'normal' | 'slow' | 'summary'
+  String? _loadingTtsDomain;
+  String? _loadingTtsMode;
   Duration _ttsPosition = Duration.zero;
   final Map<String, DomainTimings?> _timingsCache = {};
+  final Map<String, String> _audioPathCache = {};
+  final Map<String, Future<String?>> _audioDownloadFutures = {};
+  final Set<String> _prefetchingAudioKeys = {};
   double? _pendingSeekSec;
 
   // Local recording state (Native AVAudioEngine on macOS, PCM stream elsewhere)
@@ -158,8 +163,9 @@ class _HomeScreenState extends State<HomeScreen> {
     await _stopRecording();
     await _stopRecReplay();
     try {
-      final digest = await _digestService.fetchLatestDigest(lang: _lang);
-      if (!mounted) return;
+      final requestedLang = _lang;
+      final digest = await _digestService.fetchLatestDigest(lang: requestedLang);
+      if (!mounted || requestedLang != _lang) return;
       setState(() {
         _digest = digest;
         _loading = false;
@@ -169,6 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (_pageController.hasClients) {
         _pageController.jumpToPage(0);
       }
+      unawaited(_prefetchDigestAudio(digest, requestedLang));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -235,43 +242,159 @@ class _HomeScreenState extends State<HomeScreen> {
     return null;
   }
 
+  String _audioCacheKey(String lang, String date, String domainKey) => '$lang|$date|$domainKey';
+
+  Future<String?> _ensureAudioLocal(
+    DomainItem item, {
+    required String lang,
+    required String date,
+  }) async {
+    final relPath = item.audio?.audioUrl;
+    if (relPath == null || relPath.isEmpty) return null;
+
+    final cacheKey = _audioCacheKey(lang, date, item.domainKey);
+    final cached = _audioPathCache[cacheKey];
+    if (cached != null && await File(cached).exists()) {
+      return cached;
+    }
+
+    final existing = _audioDownloadFutures[cacheKey];
+    if (existing != null) {
+      return existing;
+    }
+
+    final future = () async {
+      if (mounted) {
+        setState(() => _prefetchingAudioKeys.add(cacheKey));
+      }
+      try {
+        final dir = await getTemporaryDirectory();
+        final safeDate = date.replaceAll(RegExp(r'[^0-9A-Za-z_-]'), '_');
+        final targetPath = '${dir.path}/dnt_tts_${lang}_${safeDate}_${item.domainKey}.mp3';
+        final targetFile = File(targetPath);
+        if (await targetFile.exists() && await targetFile.length() > 1024) {
+          _audioPathCache[cacheKey] = targetPath;
+          return targetPath;
+        }
+        final downloaded = await _digestService.downloadAudioFile(
+          relPath,
+          targetPath: targetPath,
+          lang: lang,
+        );
+        _audioPathCache[cacheKey] = downloaded.path;
+        return downloaded.path;
+      } catch (_) {
+        return null;
+      } finally {
+        _audioDownloadFutures.remove(cacheKey);
+        if (mounted) {
+          setState(() => _prefetchingAudioKeys.remove(cacheKey));
+        }
+      }
+    }();
+
+    _audioDownloadFutures[cacheKey] = future;
+    return future;
+  }
+
+  Future<void> _prefetchDigestAudio(NewsDigest digest, String lang) async {
+    final keys = digest.domainKeys;
+    if (keys.isEmpty) return;
+
+    // 优先预下载当前第一条新闻的音频与时间轴
+    final first = digest.itemsByDomain[keys.first];
+    if (first != null && first.audio != null && first.audio!.isReady) {
+      await Future.wait([
+        _ensureAudioLocal(first, lang: lang, date: digest.date),
+        _ensureTimings(first),
+      ]);
+    }
+    if (!mounted || lang != _lang || _digest?.date != digest.date) return;
+
+    // 其余领域在后台继续并行预下载，滑过去即可秒播
+    final rest = <Future<void>>[];
+    for (var i = 1; i < keys.length; i++) {
+      final item = digest.itemsByDomain[keys[i]];
+      if (item == null || item.audio == null || !item.audio!.isReady) continue;
+      rest.add(_ensureAudioLocal(item, lang: lang, date: digest.date).then((_) {}));
+      rest.add(_ensureTimings(item).then((_) {}));
+    }
+    await Future.wait(rest);
+  }
+
   Future<void> _stopTts() async {
     await _ttsPlayer.stop();
     if (!mounted) return;
     setState(() {
       _activeTtsDomain = null;
       _activeTtsMode = null;
+      _loadingTtsDomain = null;
+      _loadingTtsMode = null;
       _ttsPosition = Duration.zero;
       _pendingSeekSec = null;
     });
   }
 
   Future<void> _playTts(DomainItem item, String mode) async {
-    final isSame = _activeTtsDomain == item.domainKey && _activeTtsMode == mode;
+    final isSame = (_activeTtsDomain == item.domainKey && _activeTtsMode == mode) ||
+        (_loadingTtsDomain == item.domainKey && _loadingTtsMode == mode);
     await _stopRecording();
     await _stopRecReplay();
     await _stopTts();
     if (isSame) return;
 
     final audioPath = item.audio?.audioUrl;
-    if (audioPath == null) return;
+    final digest = _digest;
+    if (audioPath == null || digest == null) return;
+
+    final lang = _lang;
+    final date = digest.date;
+    final cacheKey = _audioCacheKey(lang, date, item.domainKey);
+    final hasCachedFile = _audioPathCache[cacheKey] != null && File(_audioPathCache[cacheKey]!).existsSync();
+
+    if (!hasCachedFile) {
+      setState(() {
+        _loadingTtsDomain = item.domainKey;
+        _loadingTtsMode = mode;
+      });
+    } else {
+      setState(() {
+        _activeTtsDomain = item.domainKey;
+        _activeTtsMode = mode;
+        _ttsPosition = Duration.zero;
+      });
+    }
+
+    final results = await Future.wait<dynamic>([
+      _ensureAudioLocal(item, lang: lang, date: date),
+      _ensureTimings(item),
+    ]);
+    final localPath = results[0] as String?;
+    final timings = results[1] as DomainTimings?;
+
+    if (!mounted) return;
+    final stillRequested = (_loadingTtsDomain == item.domainKey && _loadingTtsMode == mode) ||
+        (_activeTtsDomain == item.domainKey && _activeTtsMode == mode);
+    if (!stillRequested || lang != _lang) return;
 
     setState(() {
+      _loadingTtsDomain = null;
+      _loadingTtsMode = null;
       _activeTtsDomain = item.domainKey;
       _activeTtsMode = mode;
       _ttsPosition = Duration.zero;
     });
 
-    final timings = await _ensureTimings(item);
-    if (!mounted || _activeTtsDomain != item.domainKey || _activeTtsMode != mode) {
-      return;
-    }
-
     _pendingSeekSec = mode == 'summary' ? _findSummaryStartSec(item, timings) : null;
 
     try {
       await _ttsPlayer.setPlaybackRate(mode == 'slow' ? 0.75 : 1.0);
-      await _ttsPlayer.play(UrlSource(DigestService.buildDataUrl(audioPath, lang: _lang)));
+      if (localPath != null) {
+        await _ttsPlayer.play(DeviceFileSource(localPath));
+      } else {
+        // 下载失败时回退到流式播放
+        await _ttsPlayer.play(UrlSource(DigestService.buildDataUrl(audioPath, lang: lang)));
+      }
       if (_pendingSeekSec != null && _pendingSeekSec! > 0) {
         await _ttsPlayer.seek(
           Duration(milliseconds: (_pendingSeekSec! * 1000).round()),
@@ -673,7 +796,7 @@ class _HomeScreenState extends State<HomeScreen> {
     required bool isPlayingHere,
   }) {
     if (spans == null || spans.isEmpty || !isPlayingHere) {
-      return Text(text, style: style);
+      return RichText(text: TextSpan(text: text, style: style));
     }
     final curSec = _ttsPosition.inMilliseconds / 1000.0;
     final cs = Theme.of(context).colorScheme;
@@ -700,11 +823,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildCard(DomainItem? item, String domainKey) {
     final cs = Theme.of(context).colorScheme;
+    final isCompact = MediaQuery.sizeOf(context).width < 600;
     final label = domainLabelFor(domainKey, _lang);
     if (item == null) {
       return Container(
         margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(isCompact ? 18 : 24),
         decoration: BoxDecoration(
           color: cs.surface,
           borderRadius: BorderRadius.circular(18),
@@ -752,9 +876,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 108),
+      padding: EdgeInsets.fromLTRB(isCompact ? 0 : 4, 4, isCompact ? 0 : 4, isCompact ? 148 : 108),
       child: Container(
-        padding: const EdgeInsets.all(22),
+        padding: EdgeInsets.all(isCompact ? 16 : 22),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: cs.primary.withValues(alpha: 0.28)),
@@ -772,27 +896,27 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildBadge(item.headline.isNotEmpty && item.headline != item.sentence ? '${domainLabelFor(item.domainKey, _lang)} · ${item.headline}' : domainLabelFor(item.domainKey, _lang)),
-            const SizedBox(height: 14),
+            SizedBox(height: isCompact ? 10 : 14),
             _buildHighlightedText(
               text: item.sentence,
               style: TextStyle(
-                fontSize: 22,
+                fontSize: isCompact ? 19 : 22,
                 fontWeight: FontWeight.w700,
-                height: 1.5,
+                height: isCompact ? 1.45 : 1.5,
                 color: cs.onSurface,
               ),
               spans: sentenceSpans,
               isPlayingHere: isPlayingDomain && _activeTtsMode != 'summary',
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: isCompact ? 10 : 14),
             _buildAudioBar(item),
             if (item.summary.isNotEmpty) ...[
-              const SizedBox(height: 14),
+              SizedBox(height: isCompact ? 10 : 14),
               _buildHighlightedText(
                 text: item.summary,
                 style: TextStyle(
-                  fontSize: 16,
-                  height: 1.85,
+                  fontSize: isCompact ? 15.5 : 16,
+                  height: isCompact ? 1.7 : 1.85,
                   color: cs.onSurface,
                 ),
                 spans: summarySpans,
@@ -870,29 +994,59 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
+    final digest = _digest;
+    final cacheKey = digest == null ? null : _audioCacheKey(_lang, digest.date, item.domainKey);
+    final isPrefetchingHere = cacheKey != null &&
+        _prefetchingAudioKeys.contains(cacheKey) &&
+        _loadingTtsDomain != item.domainKey;
+
+    Widget buildLabel(String text, {required bool loading, required Color color}) {
+      if (!loading) {
+        return Text(text, style: const TextStyle(fontSize: 13));
+      }
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 12,
+            height: 12,
+            child: CircularProgressIndicator(
+              strokeWidth: 1.8,
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+          const SizedBox(width: 6),
+          const Text('下载中…', style: TextStyle(fontSize: 13)),
+        ],
+      );
+    }
+
     Widget btn(String mode, String label, {bool primary = false}) {
       final active = _activeTtsDomain == item.domainKey && _activeTtsMode == mode;
+      final loading = _loadingTtsDomain == item.domainKey && _loadingTtsMode == mode;
       final text = active ? '⏹ 停止' : label;
       if (primary) {
+        final fg = (active || loading) ? cs.primary : cs.onPrimary;
         return FilledButton(
           onPressed: () => _playTts(item, mode),
           style: FilledButton.styleFrom(
             visualDensity: VisualDensity.compact,
-            backgroundColor: active ? cs.primaryContainer : cs.primary,
-            foregroundColor: active ? cs.primary : cs.onPrimary,
+            backgroundColor: (active || loading) ? cs.primaryContainer : cs.primary,
+            foregroundColor: fg,
           ),
-          child: Text(text, style: const TextStyle(fontSize: 13)),
+          child: buildLabel(text, loading: loading, color: fg),
         );
       }
+      final fg = (active || loading) ? cs.primary : cs.onSurface;
       return OutlinedButton(
         onPressed: () => _playTts(item, mode),
         style: OutlinedButton.styleFrom(
           visualDensity: VisualDensity.compact,
-          side: BorderSide(color: active ? cs.primary : cs.outlineVariant),
-          backgroundColor: active ? cs.primaryContainer.withValues(alpha: 0.5) : null,
-          foregroundColor: active ? cs.primary : cs.onSurface,
+          side: BorderSide(color: (active || loading) ? cs.primary : cs.outlineVariant),
+          backgroundColor: (active || loading) ? cs.primaryContainer.withValues(alpha: 0.5) : null,
+          foregroundColor: fg,
         ),
-        child: Text(text, style: const TextStyle(fontSize: 13)),
+        child: buildLabel(text, loading: loading, color: fg),
       );
     }
 
@@ -904,6 +1058,25 @@ class _HomeScreenState extends State<HomeScreen> {
         btn('normal', '▶ 朗读全文', primary: true),
         btn('slow', '🐢 慢速朗读'),
         btn('summary', '🔊 仅读总结'),
+        if (isPrefetchingHere)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 11,
+                height: 11,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.6,
+                  valueColor: AlwaysStoppedAnimation<Color>(cs.onSurfaceVariant),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                '正在下载音频…',
+                style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant),
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -914,6 +1087,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (key == null || item == null) return const SizedBox.shrink();
 
     final cs = Theme.of(context).colorScheme;
+    final isCompact = MediaQuery.sizeOf(context).width < 600;
     final rec = _recordings[key];
     final isRecHere = _isRecording && _recordingDomainKey == key;
     final isPlayHere = _activeRecPlayDomain == key;
@@ -921,104 +1095,186 @@ class _HomeScreenState extends State<HomeScreen> {
         ? _formatDuration(_recElapsedSec)
         : (rec != null ? _formatDuration(rec.durationSec) : '00:00');
     final statusText = _recStatusMap[key] ?? '';
+    final statusHasTime = statusText.startsWith('已录制 ');
+
+    final waveWidget = Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: Colors.red.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: _waveLevels
+            .map((lv) => AnimatedContainer(
+                  duration: const Duration(milliseconds: 65),
+                  curve: Curves.easeOut,
+                  width: 3,
+                  height: 4 + lv * 14,
+                  margin: const EdgeInsets.symmetric(horizontal: 1.1),
+                  decoration: BoxDecoration(
+                    color: Colors.red,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ))
+            .toList(),
+      ),
+    );
+
+    final recBtn = OutlinedButton(
+      onPressed: () => _toggleRecording(key),
+      style: OutlinedButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.symmetric(horizontal: isCompact ? 10 : 14, vertical: 8),
+        side: BorderSide(color: isRecHere ? Colors.red : cs.outlineVariant),
+        backgroundColor: isRecHere ? Colors.red.withValues(alpha: 0.12) : null,
+        foregroundColor: isRecHere ? Colors.red : cs.onSurface,
+      ),
+      child: Text(
+        isRecHere ? '⏹ 停止' : '● 录音跟读',
+        style: TextStyle(fontSize: isCompact ? 12.5 : 13),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+
+    final playBtn = OutlinedButton(
+      onPressed: rec == null ? null : () => _toggleRecReplay(key),
+      style: OutlinedButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.symmetric(horizontal: isCompact ? 10 : 14, vertical: 8),
+        side: BorderSide(color: isPlayHere ? cs.primary : cs.outlineVariant),
+        backgroundColor: isPlayHere ? cs.primaryContainer.withValues(alpha: 0.45) : null,
+        foregroundColor: isPlayHere ? cs.primary : cs.onSurface,
+      ),
+      child: Text(
+        isPlayHere ? '⏹ 停止' : '▶ 回放录音',
+        style: TextStyle(fontSize: isCompact ? 12.5 : 13),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+
+    final asrBtn = FilledButton(
+      onPressed: rec == null ? null : () => _showAsrModal(item),
+      style: FilledButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.symmetric(horizontal: isCompact ? 10 : 14, vertical: 8),
+      ),
+      child: Text(
+        '🔍 逐字纠错',
+        style: TextStyle(fontSize: isCompact ? 12.5 : 13),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
 
     return Container(
       decoration: BoxDecoration(
-        color: cs.surface.withValues(alpha: 0.94),
+        color: cs.surface,
         border: Border(top: BorderSide(color: cs.outlineVariant)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
+            blurRadius: 14,
+            offset: const Offset(0, -3),
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: isCompact ? 14 : 16, vertical: isCompact ? 8 : 10),
       child: SafeArea(
         top: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                OutlinedButton(
-                  onPressed: () => _toggleRecording(key),
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    side: BorderSide(color: isRecHere ? Colors.red : cs.outlineVariant),
-                    backgroundColor: isRecHere ? Colors.red.withValues(alpha: 0.12) : null,
-                    foregroundColor: isRecHere ? Colors.red : cs.onSurface,
+            child: isCompact
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: recBtn),
+                          const SizedBox(width: 8),
+                          Expanded(child: playBtn),
+                          const SizedBox(width: 8),
+                          Expanded(child: asrBtn),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          if (isRecHere) ...[
+                            waveWidget,
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(
+                            child: Text(
+                              isRecHere
+                                  ? '$timerText · 录音中（纯本地）'
+                                  : (statusText.isNotEmpty
+                                      ? statusText
+                                      : '仅本地处理，不上传'),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: cs.onSurfaceVariant,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (rec != null && !isRecHere) ...[
+                            const SizedBox(width: 4),
+                            TextButton(
+                              onPressed: () => _clearRecording(key),
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text('清除', style: TextStyle(fontSize: 11.5)),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  )
+                : Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      recBtn,
+                      playBtn,
+                      asrBtn,
+                      TextButton(
+                        onPressed: rec == null ? null : () => _clearRecording(key),
+                        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                        child: const Text('🗑 清除', style: TextStyle(fontSize: 13)),
+                      ),
+                      if (isRecHere) waveWidget,
+                      if (isRecHere || !statusHasTime)
+                        Text(
+                          timerText,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: cs.onSurfaceVariant,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      if (statusText.isNotEmpty)
+                        Text(
+                          statusText,
+                          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                        ),
+                      Text(
+                        '仅本地处理，不上传',
+                        style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant),
+                      ),
+                    ],
                   ),
-                  child: Text(isRecHere ? '⏹ 停止录音' : '● 录音跟读', style: const TextStyle(fontSize: 13)),
-                ),
-                OutlinedButton(
-                  onPressed: rec == null ? null : () => _toggleRecReplay(key),
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    side: BorderSide(color: isPlayHere ? cs.primary : cs.outlineVariant),
-                    backgroundColor: isPlayHere ? cs.primaryContainer.withValues(alpha: 0.45) : null,
-                    foregroundColor: isPlayHere ? cs.primary : cs.onSurface,
-                  ),
-                  child: Text(isPlayHere ? '⏹ 停止回放' : '▶ 回放录音', style: const TextStyle(fontSize: 13)),
-                ),
-                FilledButton(
-                  onPressed: rec == null ? null : () => _showAsrModal(item),
-                  style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-                  child: const Text('🔍 逐字纠错', style: TextStyle(fontSize: 13)),
-                ),
-                TextButton(
-                  onPressed: rec == null ? null : () => _clearRecording(key),
-                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                  child: const Text('🗑 清除', style: TextStyle(fontSize: 13)),
-                ),
-                if (isRecHere)
-                  Container(
-                    height: 26,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: _waveLevels
-                          .map((lv) => AnimatedContainer(
-                                duration: const Duration(milliseconds: 65),
-                                curve: Curves.easeOut,
-                                width: 3,
-                                height: 4 + lv * 16,
-                                margin: const EdgeInsets.symmetric(horizontal: 1.2),
-                                decoration: BoxDecoration(
-                                  color: Colors.red,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ))
-                          .toList(),
-                    ),
-                  ),
-                Text(
-                  timerText,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: cs.onSurfaceVariant,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                if (statusText.isNotEmpty)
-                  Text(
-                    statusText,
-                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                  ),
-                Text(
-                  '仅本地处理，不上传',
-                  style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -1027,8 +1283,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildDebugDrawer() {
     final cs = Theme.of(context).colorScheme;
+    final screenWidth = MediaQuery.sizeOf(context).width;
     return Drawer(
-      width: 480,
+      width: math.min(480, screenWidth * 0.88),
       child: SafeArea(
         child: Column(
           children: [
@@ -1120,8 +1377,57 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final isCompact = MediaQuery.sizeOf(context).width < 600;
     final digest = _digest;
     final keys = digest?.domainKeys ?? const <String>[];
+    final subtitleText = _loading
+        ? '正在加载…'
+        : digest != null
+            ? '${digest.date} · ${digest.mode}'
+            : '加载失败';
+
+    final langSwitcher = SegmentedButton<String>(
+      segments: const [
+        ButtonSegment(value: 'zh', label: Text('中', style: TextStyle(fontSize: 12.5))),
+        ButtonSegment(value: 'ja', label: Text('日', style: TextStyle(fontSize: 12.5))),
+        ButtonSegment(value: 'en', label: Text('英', style: TextStyle(fontSize: 12.5))),
+      ],
+      selected: {_lang},
+      showSelectedIcon: false,
+      style: ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: isCompact ? 8 : 10)),
+      ),
+      onSelectionChanged: (sel) {
+        final next = sel.first;
+        if (next == _lang) return;
+        setState(() {
+          _lang = next;
+          _debugData = null;
+        });
+        _loadDigest();
+      },
+    );
+
+    final refreshBtn = IconButton(
+      onPressed: _loadDigest,
+      icon: const Icon(Icons.refresh, size: 20),
+      tooltip: '刷新今日新闻',
+      visualDensity: VisualDensity.compact,
+    );
+
+    final debugBtn = OutlinedButton(
+      onPressed: () {
+        _scaffoldKey.currentState?.openEndDrawer();
+        _loadDebugRaw();
+      },
+      style: OutlinedButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.symmetric(horizontal: isCompact ? 10 : 14),
+      ),
+      child: Text('Debug', style: TextStyle(fontSize: isCompact ? 12.5 : 13)),
+    );
 
     return CallbackShortcuts(
       bindings: {
@@ -1140,81 +1446,85 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 780),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      padding: EdgeInsets.fromLTRB(isCompact ? 14 : 16, isCompact ? 10 : 16, isCompact ? 14 : 16, 0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Daily News Tutor',
-                                      style: TextStyle(
-                                        fontSize: 21,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -0.4,
-                                      ),
+                          if (isCompact) ...[
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'Daily News Tutor',
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.4,
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      _loading
-                                          ? '正在加载…'
-                                          : digest != null
-                                              ? '${digest.date} · 模式：${digest.mode}'
-                                              : '加载失败',
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        color: cs.onSurfaceVariant,
-                                      ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                refreshBtn,
+                                const SizedBox(width: 4),
+                                debugBtn,
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    subtitleText,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: cs.onSurfaceVariant,
                                     ),
-                                  ],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                              SegmentedButton<String>(
-                                segments: const [
-                                  ButtonSegment(value: 'zh', label: Text('中', style: TextStyle(fontSize: 12.5))),
-                                  ButtonSegment(value: 'ja', label: Text('日', style: TextStyle(fontSize: 12.5))),
-                                  ButtonSegment(value: 'en', label: Text('英', style: TextStyle(fontSize: 12.5))),
-                                ],
-                                selected: {_lang},
-                                showSelectedIcon: false,
-                                style: const ButtonStyle(
-                                  visualDensity: VisualDensity.compact,
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
+                                langSwitcher,
+                              ],
+                            ),
+                          ] else
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Daily News Tutor',
+                                        style: TextStyle(
+                                          fontSize: 21,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.4,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        _loading
+                                            ? '正在加载…'
+                                            : digest != null
+                                                ? '${digest.date} · 模式：${digest.mode}'
+                                                : '加载失败',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                onSelectionChanged: (sel) {
-                                  final next = sel.first;
-                                  if (next == _lang) return;
-                                  setState(() {
-                                    _lang = next;
-                                    _debugData = null;
-                                  });
-                                  _loadDigest();
-                                },
-                              ),
-                              const SizedBox(width: 6),
-                              IconButton(
-                                onPressed: _loadDigest,
-                                icon: const Icon(Icons.refresh, size: 20),
-                                tooltip: '刷新今日新闻',
-                              ),
-                              OutlinedButton(
-                                onPressed: () {
-                                  _scaffoldKey.currentState?.openEndDrawer();
-                                  _loadDebugRaw();
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                                child: const Text('Debug', style: TextStyle(fontSize: 13)),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
+                                langSwitcher,
+                                const SizedBox(width: 6),
+                                refreshBtn,
+                                const SizedBox(width: 2),
+                                debugBtn,
+                              ],
+                            ),
+                          SizedBox(height: isCompact ? 10 : 14),
                           if (_loading)
                             const Expanded(
                               child: Center(child: CircularProgressIndicator()),
@@ -1243,9 +1553,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                   final k = keys[i];
                                   final active = i == _currentIndex;
                                   return Padding(
-                                    padding: const EdgeInsets.only(right: 8),
+                                    padding: EdgeInsets.only(right: i == keys.length - 1 ? 0 : 8),
                                     child: ChoiceChip(
-                                      label: Text(domainLabelFor(k, _lang)),
+                                      label: Text(
+                                        domainLabelFor(k, _lang),
+                                        style: TextStyle(fontSize: isCompact ? 13 : 13.5),
+                                      ),
+                                      visualDensity: isCompact ? VisualDensity.compact : VisualDensity.standard,
                                       selected: active,
                                       onSelected: (_) => _goToPage(i),
                                       showCheckmark: false,
@@ -1255,7 +1569,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 }),
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            SizedBox(height: isCompact ? 8 : 10),
                             Expanded(
                               child: PageView.builder(
                                 controller: _pageController,

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../models/news_models.dart';
 
@@ -44,6 +45,27 @@ class DigestService {
     } catch (_) {
       return null;
     }
+  }
+
+  Future<File> downloadAudioFile(
+    String relativePath, {
+    required String targetPath,
+    String lang = 'zh',
+  }) async {
+    final res = await http
+        .get(buildDataUri(relativePath, lang: lang))
+        .timeout(const Duration(seconds: 25));
+    if (res.statusCode != 200) {
+      throw Exception('HTTP ${res.statusCode}：无法下载音频 $relativePath');
+    }
+    final tmpPath = '$targetPath.part';
+    final tmpFile = File(tmpPath);
+    await tmpFile.writeAsBytes(res.bodyBytes, flush: true);
+    final outFile = File(targetPath);
+    if (await outFile.exists()) {
+      await outFile.delete();
+    }
+    return tmpFile.rename(targetPath);
   }
 
   Future<DebugRawDigest> fetchDebugRaw({String lang = 'zh'}) async {
