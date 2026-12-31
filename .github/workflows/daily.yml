@@ -28,7 +28,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Generate daily digest (zh & ja)
+      - name: Generate daily digest (zh, ja & en)
         env:
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -38,6 +38,7 @@ jobs:
         run: |
           python scripts/main.py --lang zh
           python scripts/main.py --lang ja
+          python scripts/main.py --lang en
 
       - name: Publish data snapshot (single-commit orphan branch)
         run: |

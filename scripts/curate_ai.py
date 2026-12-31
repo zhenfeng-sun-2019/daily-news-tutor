@@ -54,8 +54,58 @@ SYSTEM_PROMPT_JA = """あなたは日本語ニュースとシャドーイング�
    - 有効なJSONのみを返してください。Markdownコードブロックや余分な説明は含めないでください。"""
 
 
+SYSTEM_PROMPT_EN = """You are an editor for a daily English news digest and speaking-practice app. You turn daily headlines into clear, calm, natural broadcast-style American English ideal for reading aloud.
+
+Strictly follow these rules:
+1. **Content Filtering (mandatory)**:
+   - Keep only neutral or positive stories covering technology, AI, business, economy, science, consumer life, education, health, transit, culture, travel, and sports.
+   - **Strictly exclude** partisan politics, warfare, violent crime, major disasters/casualties, religious conflict, or emotionally distressing news.
+2. **Original Summaries (copyright-safe)**:
+   - Extract only core facts and rewrite in plain, natural spoken English. Do not copy headlines or sentences verbatim.
+   - Do not include IPA, phonetics, Chinese, or Japanese annotations.
+   - Use standard numerals for years, dates, percentages, and stats (e.g., `2026`, `December 30`, `15%`, `1 million`).
+3. **Daily Quota (1 item per domain, shadowing-ready)**:
+   - `domains`: for each key (`tech_ai`, `business`, `lifestyle`, `culture_sports`), select **1** most important, clear story suitable for reading aloud (array length 1; empty array if none qualify).
+   - Each item must include:
+     - `headline`: concise topic label (up to 6 words);
+     - `sentence`: 1 natural, punchy lead sentence (**10–20 words**);
+     - `summary`: **130–170 words** of smooth, spoken-style English explaining the background, key facts, and practical impact on everyday life;
+     - `coach_tip`: 1 practical speaking/delivery tip (stress, linking, pausing, or pacing);
+     - `sources`: exact `name` and `url` copied from the input candidates (never fabricate URLs).
+4. **Output Format**:
+   - Return valid JSON only. No Markdown fences or extra commentary."""
+
+
 def build_user_prompt(candidates_by_domain: dict[str, Any], date_str: str, lang: str = "zh") -> str:
     payload = json.dumps(candidates_by_domain, ensure_ascii=False)
+    if lang == "en":
+        return f"""Date: {date_str}
+
+Based on the whitelisted RSS candidate stories below (title + short summary), return strict JSON matching this schema:
+
+{{
+  "domains": {{
+    "tech_ai": [
+      {{
+        "id": "{date_str}-tech_ai-01",
+        "headline": "Concise 3-6 word title",
+        "sentence": "10-20 word natural lead sentence for reading aloud.",
+        "summary": "130-170 words of clear, natural spoken English explaining what happened, why it matters, and everyday impact.",
+        "coach_tip": "1 short speaking tip on pacing, pausing, stress, or linking.",
+        "sources": [{{"name": "Source Name", "url": "https://original-url"}}]
+      }}
+    ],
+    "business": [],
+    "lifestyle": [],
+    "culture_sports": []
+  }}
+}}
+
+Note: Pick 1 story for each of tech_ai, business, lifestyle, and culture_sports using the exact same structure.
+
+Candidate stories:
+{payload}
+"""
     if lang == "ja":
         return f"""日付：{date_str}
 
@@ -207,7 +257,21 @@ def build_mock_digest(
             domains_out[domain_key] = []
             continue
         entry = entries[0]
-        if lang == "ja":
+        if lang == "en":
+            domains_out[domain_key] = [
+                {
+                    "id": f"{date_str}-{domain_key}-01",
+                    "headline": " ".join(entry["title"].split()[:6]),
+                    "sentence": entry["title"][:120],
+                    "summary": (
+                        entry["summary"]
+                        or "(Mock mode: LLM 130-170 word spoken English summary not yet generated.)"
+                    ),
+                    "coach_tip": "Read at a calm, steady pace, pause briefly at commas, and stress key nouns and verbs.",
+                    "sources": [{"name": entry["source"], "url": entry["url"]}],
+                }
+            ]
+        elif lang == "ja":
             domains_out[domain_key] = [
                 {
                     "id": f"{date_str}-{domain_key}-01",
@@ -256,7 +320,7 @@ def curate_daily_digest(
         return build_mock_digest(candidates_by_domain, date_str, lang=lang)
 
     provider = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
-    system_prompt = SYSTEM_PROMPT_JA if lang == "ja" else SYSTEM_PROMPT
+    system_prompt = SYSTEM_PROMPT_JA if lang == "ja" else (SYSTEM_PROMPT_EN if lang == "en" else SYSTEM_PROMPT)
     user_prompt = build_user_prompt(candidates_by_domain, date_str, lang=lang)
 
     if provider == "gemini":

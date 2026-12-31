@@ -229,12 +229,158 @@ class DiffService {
     return ga != null && gb != null && ga == gb;
   }
 
+  static final RegExp _enWordClean = RegExp(r"[^a-z0-9']");
+
+  static String _normWord(String w) {
+    return w.toLowerCase().replaceAll(_enWordClean, '');
+  }
+
+  static DiffReport _compareEnglishWords({
+    required String title,
+    required String body,
+    required String transcript,
+  }) {
+    final titleWords = title.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final bodyWords = body.isNotEmpty
+        ? body.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList()
+        : <String>[];
+
+    final refEntries = <({String raw, String norm, bool inBody})>[
+      for (final w in titleWords) (raw: w, norm: _normWord(w), inBody: false),
+      for (final w in bodyWords) (raw: w, norm: _normWord(w), inBody: true),
+    ].where((e) => e.norm.isNotEmpty).toList();
+
+    final hypEntries = transcript
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .map((w) => (raw: w, norm: _normWord(w)))
+        .where((e) => e.norm.isNotEmpty)
+        .toList();
+
+    final n = refEntries.length;
+    final m = hypEntries.length;
+    final dp = List.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
+    for (var i = n - 1; i >= 0; i--) {
+      for (var j = m - 1; j >= 0; j--) {
+        if (refEntries[i].norm == hypEntries[j].norm) {
+          dp[i][j] = dp[i + 1][j + 1] + 1;
+        } else {
+          dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+        }
+      }
+    }
+
+    final rawOps = <({String type, int? ri, int? hi})>[];
+    var i = 0;
+    var j = 0;
+    while (i < n && j < m) {
+      if (refEntries[i].norm == hypEntries[j].norm) {
+        rawOps.add((type: 'eq', ri: i, hi: j));
+        i++;
+        j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        rawOps.add((type: 'del', ri: i, hi: null));
+        i++;
+      } else {
+        rawOps.add((type: 'ins', ri: null, hi: j));
+        j++;
+      }
+    }
+    while (i < n) {
+      rawOps.add((type: 'del', ri: i++, hi: null));
+    }
+    while (j < m) {
+      rawOps.add((type: 'ins', ri: null, hi: j++));
+    }
+
+    final ops = <({String type, int? ri, int? hi})>[];
+    for (var k = 0; k < rawOps.length; k++) {
+      final cur = rawOps[k];
+      if (cur.type == 'del' && k + 1 < rawOps.length && rawOps[k + 1].type == 'ins') {
+        ops.add((type: 'sub', ri: cur.ri, hi: rawOps[k + 1].hi));
+        k++;
+      } else if (cur.type == 'ins' && k + 1 < rawOps.length && rawOps[k + 1].type == 'del') {
+        ops.add((type: 'sub', ri: rawOps[k + 1].ri, hi: cur.hi));
+        k++;
+      } else {
+        ops.add(cur);
+      }
+    }
+
+    final titleTokens = <DiffToken>[];
+    final bodyTokens = <DiffToken>[];
+    final issues = <DiffIssue>[];
+    var okCount = 0;
+    var subCount = 0;
+    var delCount = 0;
+    var insCount = 0;
+    var lastInBody = false;
+
+    void push(DiffToken tok, bool inBody) {
+      final target = inBody ? bodyTokens : titleTokens;
+      if (target.isNotEmpty) {
+        target.add(const DiffToken(kind: DiffKind.ok, displayChar: ' '));
+      }
+      target.add(tok);
+    }
+
+    for (final op in ops) {
+      if (op.type == 'ins') {
+        insCount++;
+        push(DiffToken(kind: DiffKind.ins, displayChar: hypEntries[op.hi!].raw), lastInBody);
+        continue;
+      }
+      final ri = op.ri!;
+      final refE = refEntries[ri];
+      lastInBody = refE.inBody;
+      if (op.type == 'eq') {
+        okCount++;
+        push(DiffToken(kind: DiffKind.ok, displayChar: refE.raw), refE.inBody);
+      } else if (op.type == 'sub') {
+        final hypW = hypEntries[op.hi!].raw;
+        final start = (ri - 2).clamp(0, n);
+        final end = (ri + 3).clamp(0, n);
+        final snippet = refEntries.sublist(start, end).map((e) => e.raw).join(' ');
+        final idx = issues.length;
+        issues.add(DiffIssue(
+          refChar: refE.raw,
+          heardChar: hypW,
+          section: refE.inBody ? 'Summary' : 'Lead sentence',
+          contextSnippet: snippet,
+        ));
+        subCount++;
+        push(DiffToken(kind: DiffKind.sub, displayChar: refE.raw, heardChar: hypW, issueIndex: idx), refE.inBody);
+      } else {
+        delCount++;
+        push(DiffToken(kind: DiffKind.del, displayChar: refE.raw), refE.inBody);
+      }
+    }
+
+    final pct = n == 0 ? 0 : ((okCount / n) * 100).round();
+    return DiffReport(
+      accuracyPct: pct,
+      okCount: okCount,
+      totalRefChars: n,
+      subCount: subCount,
+      delCount: delCount,
+      insCount: insCount,
+      homCount: 0,
+      titleTokens: titleTokens,
+      bodyTokens: bodyTokens,
+      issues: issues,
+      rawTranscript: transcript.trim(),
+    );
+  }
+
   static DiffReport compare({
     required String title,
     required String body,
     required String transcript,
     String lang = 'zh',
   }) {
+    if (lang == 'en') {
+      return _compareEnglishWords(title: title, body: body, transcript: transcript);
+    }
     final combinedRef = body.isNotEmpty ? '$title\n$body' : title;
     final refClean = normalize(combinedRef, lang: lang);
     final hypClean = normalize(transcript, lang: lang);

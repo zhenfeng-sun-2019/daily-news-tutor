@@ -1177,6 +1177,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 segments: const [
                                   ButtonSegment(value: 'zh', label: Text('中', style: TextStyle(fontSize: 12.5))),
                                   ButtonSegment(value: 'ja', label: Text('日', style: TextStyle(fontSize: 12.5))),
+                                  ButtonSegment(value: 'en', label: Text('英', style: TextStyle(fontSize: 12.5))),
                                 ],
                                 selected: {_lang},
                                 showSelectedIcon: false,
@@ -1816,7 +1817,7 @@ class _AsrModalDialogState extends State<_AsrModalDialog> {
                                 ),
                                 child: ExpansionTile(
                                   title: Text(
-                                    widget.lang == 'ja' ? '原始识别文本（日语）' : '原始识别文本（已转简体）',
+                                    widget.lang == 'ja' ? '原始识别文本（日语）' : (widget.lang == 'en' ? '原始识别文本（英语）' : '原始识别文本（已转简体）'),
                                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: cs.onSurfaceVariant),
                                   ),
                                   shape: const Border(),

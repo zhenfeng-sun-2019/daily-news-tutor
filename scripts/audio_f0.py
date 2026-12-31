@@ -4,6 +4,7 @@ Uses Microsoft Edge neural voices via `edge-tts` for zero-cost V1 prototyping
 (no extra API key required). Default voices:
   - zh: `zh-CN-YunyangNeural` (override via `TTS_VOICE`)
   - ja: `ja-JP-KeitaNeural` (override via `TTS_VOICE_JA`)
+  - en: `en-US-AndrewNeural` (override via `TTS_VOICE_EN`)
 
 Generates **1 MP3 per domain** (`<data_dir>/audio/<domain>.mp3`, reading
 `sentence + summary` at normal speed) plus `<data_dir>/audio/<domain>-timings.json`.
@@ -20,6 +21,7 @@ from typing import Any
 
 DEFAULT_VOICE = "zh-CN-YunyangNeural"
 DEFAULT_VOICE_JA = "ja-JP-KeitaNeural"
+DEFAULT_VOICE_EN = "en-US-AndrewNeural"
 TICKS_PER_SECOND = 10_000_000
 
 
@@ -121,6 +123,8 @@ def generate_practice_audio(
     """Synthesize 1 MP3 + timings JSON for the top item in every domain."""
     if lang == "ja":
         voice = os.getenv("TTS_VOICE_JA", DEFAULT_VOICE_JA).strip() or DEFAULT_VOICE_JA
+    elif lang == "en":
+        voice = os.getenv("TTS_VOICE_EN", DEFAULT_VOICE_EN).strip() or DEFAULT_VOICE_EN
     else:
         voice = os.getenv("TTS_VOICE", DEFAULT_VOICE).strip() or DEFAULT_VOICE
     audio_dir = data_dir / "audio"

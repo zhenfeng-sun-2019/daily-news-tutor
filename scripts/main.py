@@ -1,4 +1,4 @@
-"""Entry point for daily-news-tutor content pipeline (zh & ja)."""
+"""Entry point for daily-news-tutor content pipeline (zh, ja, & en)."""
 
 from __future__ import annotations
 
@@ -15,6 +15,12 @@ from fetch_rss import fetch_all_candidates
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
+
+CONFIG_MAP = {
+    "zh": "sources.yaml",
+    "ja": "sources_ja.yaml",
+    "en": "sources_en.yaml",
+}
 
 
 def write_json(path: Path, payload: dict) -> None:
@@ -47,14 +53,14 @@ def build_debug_raw(candidates: dict, date_str: str) -> dict:
 def main() -> None:
     load_dotenv(ROOT_DIR / ".env")
 
-    parser = argparse.ArgumentParser(description="Generate daily Chinese/Japanese news digest + shadowing lessons.")
+    parser = argparse.ArgumentParser(description="Generate daily zh/ja/en news digest + shadowing lessons.")
     parser.add_argument("--date", default=datetime.now(timezone.utc).strftime("%Y-%m-%d"), help="UTC date (YYYY-MM-DD)")
-    parser.add_argument("--lang", choices=["zh", "ja"], default="zh", help="Language pipeline to run (zh or ja).")
+    parser.add_argument("--lang", choices=["zh", "ja", "en"], default="zh", help="Language pipeline to run (zh, ja, or en).")
     parser.add_argument("--mock", action="store_true", help="Skip LLM API call and generate a mock digest from live RSS.")
     args = parser.parse_args()
 
-    config_path = ROOT_DIR / "config" / ("sources_ja.yaml" if args.lang == "ja" else "sources.yaml")
-    out_dir = (DATA_DIR / "ja") if args.lang == "ja" else DATA_DIR
+    config_path = ROOT_DIR / "config" / CONFIG_MAP[args.lang]
+    out_dir = DATA_DIR if args.lang == "zh" else (DATA_DIR / args.lang)
     archive_dir = out_dir / "archive"
 
     print(f"[info] Starting pipeline for {args.date} (lang={args.lang}, mock={args.mock})")

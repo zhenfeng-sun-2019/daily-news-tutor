@@ -10,7 +10,7 @@ class DigestService {
 
   static Uri buildDataUri(String relativePath, {String lang = 'zh'}) {
     final ts = DateTime.now().millisecondsSinceEpoch.toString();
-    final prefix = lang == 'ja' ? 'data/ja' : 'data';
+    final prefix = (lang == 'ja' || lang == 'en') ? 'data/$lang' : 'data';
     return Uri.https(
       _host,
       '/$_owner/$_repo/$_branch/$prefix/$relativePath',
