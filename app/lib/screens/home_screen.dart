@@ -325,7 +325,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final dir = await getTemporaryDirectory();
     final outPath = '${dir.path}/dnt_rec_${domainKey}_${DateTime.now().millisecondsSinceEpoch}.wav';
 
-    if (Platform.isMacOS) {
+    if (Platform.isMacOS || Platform.isIOS) {
       bool granted = false;
       try {
         granted = await _macRecChannel.invokeMethod<bool>('hasPermission') ?? false;
@@ -517,7 +517,7 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     }
 
-    if (Platform.isMacOS) {
+    if (Platform.isMacOS || Platform.isIOS) {
       try {
         final res = await _macRecChannel.invokeMapMethod<String, dynamic>('stop');
         final path = (res?['path'] as String?) ?? outPath;
