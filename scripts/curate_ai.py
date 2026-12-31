@@ -171,6 +171,19 @@ def strip_json_fences(raw: str) -> str:
     return text.strip()
 
 
+def parse_llm_json(raw: str) -> dict[str, Any]:
+    cleaned = strip_json_fences(raw)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        # Attempt lightweight repair: trim stray text outside {...} and remove trailing commas
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        repaired = cleaned[start : end + 1] if (start != -1 and end > start) else cleaned
+        repaired = re.sub(r",\s*([}\]])", r"\1", repaired)
+        return json.loads(repaired)
+
+
 def call_gemini(user_prompt: str, system_prompt: str = SYSTEM_PROMPT) -> str:
     from google import genai
     from google.genai import types
@@ -323,14 +336,35 @@ def curate_daily_digest(
     system_prompt = SYSTEM_PROMPT_JA if lang == "ja" else (SYSTEM_PROMPT_EN if lang == "en" else SYSTEM_PROMPT)
     user_prompt = build_user_prompt(candidates_by_domain, date_str, lang=lang)
 
-    if provider == "gemini":
-        raw = call_gemini(user_prompt, system_prompt=system_prompt)
-    elif provider == "openai":
-        raw = call_openai(user_prompt, system_prompt=system_prompt)
-    else:
-        raise ValueError(f"Unsupported LLM_PROVIDER: {provider} (use 'gemini' or 'openai')")
+    max_json_attempts = 3
+    last_err: Exception | None = None
+    data: dict[str, Any] | None = None
 
-    data = json.loads(strip_json_fences(raw))
+    for attempt in range(1, max_json_attempts + 1):
+        if provider == "gemini":
+            raw = call_gemini(user_prompt, system_prompt=system_prompt)
+        elif provider == "openai":
+            raw = call_openai(user_prompt, system_prompt=system_prompt)
+        else:
+            raise ValueError(f"Unsupported LLM_PROVIDER: {provider} (use 'gemini' or 'openai')")
+
+        try:
+            data = parse_llm_json(raw)
+            break
+        except json.JSONDecodeError as exc:
+            last_err = exc
+            pos = max(0, exc.pos - 80)
+            snippet = raw[pos : exc.pos + 80].replace("\n", "\\n")
+            print(
+                f"[warn] Invalid JSON from {provider} (lang={lang}, attempt {attempt}/{max_json_attempts}): "
+                f"{exc} | near: {snippet}"
+            )
+            if attempt < max_json_attempts:
+                time.sleep(2 * attempt)
+
+    if data is None:
+        assert last_err is not None
+        raise last_err
 
     return {
         "date": date_str,
