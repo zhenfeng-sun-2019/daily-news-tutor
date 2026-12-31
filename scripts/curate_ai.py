@@ -68,8 +68,8 @@ Strictly follow these rules:
    - `domains`: for each key (`tech_ai`, `business`, `lifestyle`, `culture_sports`), select **1** most important, clear story suitable for reading aloud (array length 1; empty array if none qualify).
    - Each item must include:
      - `headline`: concise topic label (up to 6 words);
-     - `sentence`: 1 natural, punchy lead sentence (**10–20 words**);
-     - `summary`: **130–170 words** of smooth, spoken-style English explaining the background, key facts, and practical impact on everyday life;
+     - `sentence`: 1 natural, punchy lead sentence (**10–16 words**);
+     - `summary`: **80–110 words** (3–4 short, conversational sentences) of plain, spoken-style English explaining what happened and why it matters. Keep sentences crisp and easy to read aloud in about 40 seconds; avoid stiff written-article phrasing;
      - `coach_tip`: 1 practical speaking/delivery tip (stress, linking, pausing, or pacing);
      - `sources`: exact `name` and `url` copied from the input candidates (never fabricate URLs).
 4. **Output Format**:
@@ -89,8 +89,8 @@ Based on the whitelisted RSS candidate stories below (title + short summary), re
       {{
         "id": "{date_str}-tech_ai-01",
         "headline": "Concise 3-6 word title",
-        "sentence": "10-20 word natural lead sentence for reading aloud.",
-        "summary": "130-170 words of clear, natural spoken English explaining what happened, why it matters, and everyday impact.",
+        "sentence": "10-16 word natural lead sentence for reading aloud.",
+        "summary": "80-110 words (3-4 short sentences) of crisp, spoken-style English explaining what happened and why it matters.",
         "coach_tip": "1 short speaking tip on pacing, pausing, stress, or linking.",
         "sources": [{{"name": "Source Name", "url": "https://original-url"}}]
       }}
@@ -265,7 +265,7 @@ def build_mock_digest(
                     "sentence": entry["title"][:120],
                     "summary": (
                         entry["summary"]
-                        or "(Mock mode: LLM 130-170 word spoken English summary not yet generated.)"
+                        or "(Mock mode: LLM 80-110 word spoken English summary not yet generated.)"
                     ),
                     "coach_tip": "Read at a calm, steady pace, pause briefly at commas, and stress key nouns and verbs.",
                     "sources": [{"name": entry["source"], "url": entry["url"]}],
