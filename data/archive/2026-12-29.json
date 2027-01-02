@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-29",
+  "version": 1,
+  "mode": "gemini",
+  "generated_at": "2026-12-29T08:11:07.827197+00:00",
+  "top_5_news": [
+    {
+      "domain": "business",
+      "headline": "数字经济核心产业",
+      "digest": "最新统计数据显示，全国数字经济核心产业增加值占国内生产总值比重达到百分之十一，展现出强劲的发展活力与增长势头。",
+      "sources": [
+        {
+          "name": "中国新闻网-财经",
+          "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756582.shtml"
+        }
+      ]
+    },
+    {
+      "domain": "lifestyle",
+      "headline": "珊瑚绒睡衣隐患",
+      "digest": "近期气温走低，多地发生因取暖和穿着不当引发的事故。消防部门特别提醒大家，千万别穿珊瑚绒材质的睡衣在厨房做饭。",
+      "sources": [
+        {
+          "name": "中国新闻网-生活",
+          "url": "https://www.chinanews.com.cn/life/2026/12-29/10756510.shtml"
+        }
+      ]
+    },
+    {
+      "domain": "lifestyle",
+      "headline": "警惕食物里的隐形盐",
+      "digest": "很多人以为吃起来不咸的食物就很安全，其实许多日常零食和调味品都是藏盐大户，不知不觉中就会导致每日钠摄入量超标。",
+      "sources": [
+        {
+          "name": "中国新闻网-生活",
+          "url": "https://www.chinanews.com.cn/life/2026/12-29/10756403.shtml"
+        }
+      ]
+    },
+    {
+      "domain": "culture_sports",
+      "headline": "雷挺婕夺快棋世锦赛冠军",
+      "digest": "在国际棋联快棋和超快棋世锦赛上，中国选手雷挺婕凭借出色的发挥和稳定的表现，成功获得了二零二六年女子快棋世界冠军。",
+      "sources": [
+        {
+          "name": "中国新闻网-体育",
+          "url": "https://www.chinanews.com.cn/ty/2026/12-29/10756363.shtml"
+        }
+      ]
+    },
+    {
+      "domain": "culture_sports",
+      "headline": "百戏迎春贺岁季开幕",
+      "digest": "北京全国地方戏演出中心正式启幕百戏迎春贺岁演出季，南北方众多优秀地方戏曲将在接下来的两个月里轮番登场亮相。",
+      "sources": [
+        {
+          "name": "中国新闻网-文娱",
+          "url": "https://www.chinanews.com.cn/cul/2026/12-29/10756378.shtml"
+        }
+      ]
+    }
+  ],
+  "domains": {
+    "tech_ai": [
+      {
+        "headline": "东林参天大模型上线",
+        "digest": "东北林业大学成功构建林业综合教育教学大模型，正式填补了我国在林业类综合教育教学人工智能大模型领域的空白。",
+        "sources": [
+          {
+            "name": "中国新闻网-教育",
+            "url": "https://www.chinanews.com.cn/edu/2026/12-29/10756583.shtml"
+          }
+        ]
+      }
+    ],
+    "business": [
+      {
+        "headline": "数字经济核心产业占比",
+        "digest": "国家统计局核算数据显示，我国数字经济核心产业增加值占国内生产总值比重达到百分之十一，成为经济发展的重要引擎。",
+        "sources": [
+          {
+            "name": "中国新闻网-财经",
+            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756582.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "豪华游轮集中开工",
+        "digest": "重庆涪陵举行多艘豪华游轮的同步开工典礼，订单总金额超过十六亿元，预计将在未来两年内陆续交付并投入市场运营。",
+        "sources": [
+          {
+            "name": "中国新闻网-财经",
+            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756568.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "绿色能源产业转型",
+        "digest": "山西榆社县积极推进传统县城向绿色能源县转型，加快构建以绿色能源为核心的现代制造业体系，实现高质量可持续发展。",
+        "sources": [
+          {
+            "name": "中国新闻网-财经",
+            "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756595.shtml"
+          }
+        ]
+      }
+    ],
+    "lifestyle": [
+      {
+        "headline": "珊瑚绒睡衣切勿做饭",
+        "digest": "冬季热搜话题提醒市民，珊瑚绒材质非常容易点燃，千万不要穿着这类材质的睡衣在厨房做饭，以免发生安全事故。",
+        "sources": [
+          {
+            "name": "中国新闻网-生活",
+            "url": "https://www.chinanews.com.cn/life/2026/12-29/10756510.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "警惕日常隐形盐",
+        "digest": "许多食物吃起来并不觉得很咸，但其中的钠含量却已经超标，我们在日常饮食中需要格外注意甄别这些隐藏的咸味来源。",
+        "sources": [
+          {
+            "name": "中国新闻网-生活",
+            "url": "https://www.chinanews.com.cn/life/2026/12-29/10756403.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "日历完美复刻现象",
+        "digest": "有网友发现即将到来的二零二七年公历日期和星期排布，与二零二一年完全一模一样，引发了大家对日历规律的好奇。",
+        "sources": [
+          {
+            "name": "中国新闻网-生活",
+            "url": "https://www.chinanews.com.cn/life/2026/12-29/10756486.shtml"
+          }
+        ]
+      }
+    ],
+    "culture_sports": [
+      {
+        "headline": "雷挺婕夺得世锦赛冠军",
+        "digest": "中国国际象棋选手雷挺婕在土耳其进行的世锦赛上发挥出色，成功斩获二零二六年女子快棋世界冠军的荣誉。",
+        "sources": [
+          {
+            "name": "中国新闻网-体育",
+            "url": "https://www.chinanews.com.cn/ty/2026/12-29/10756363.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "百戏迎春贺岁季启幕",
+        "digest": "北京全国地方戏演出中心正式开启贺岁演出季，未来两个月将有众多精彩的地方戏曲轮番上演，丰富群众节日文化生活。",
+        "sources": [
+          {
+            "name": "中国新闻网-文娱",
+            "url": "https://www.chinanews.com.cn/cul/2026/12-29/10756378.shtml"
+          }
+        ]
+      },
+      {
+        "headline": "国际青少年冰雪赛",
+        "digest": "二零二六年一带一路国际青少年冰雪运动交流大会在乌鲁木齐开幕，多国年轻运动员齐聚赛场进行冰雪竞技与交流。",
+        "sources": [
+          {
+            "name": "中国新闻网-体育",
+            "url": "https://www.chinanews.com.cn/ty/2026/12-28/10756187.shtml"
+          }
+        ]
+      }
+    ]
+  },
+  "top_5_keywords": [
+    {
+      "keyword": "数字经济核心产业",
+      "why": "因为国家统计局公布了最新占比数据，显示其对国民经济的支撑作用正在稳步提升。"
+    },
+    {
+      "keyword": "珊瑚绒睡衣",
+      "why": "因为冬季取暖季消防安全备受关注，此类材质易燃的特点冲上了热搜提醒大家注意。"
+    },
+    {
+      "keyword": "隐形盐",
+      "why": "因为许多人发现不咸的食物也可能钠超标，健康饮食理念让控盐话题再次引起热议。"
+    },
+    {
+      "keyword": "雷挺婕",
+      "why": "因为她在国际象棋快棋世锦赛上勇夺女子世界冠军，为中国智力运动赢得了荣誉。"
+    },
+    {
+      "keyword": "日历复刻",
+      "why": "因为网友发现即将到来的年份排布和几年前完全相同，引发了关于时间规律的趣味讨论。"
+    }
+  ],
+  "daily_practice": {
+    "id": "2026-12-29-zh-01",
+    "lang": "zh",
+    "domain": "business",
+    "title": "数字经济稳步发展",
+    "sentence": "我国数字经济核心产业增加值占国内生产总值比重达到百分之十一。",
+    "summary": "国家统计局近日发布了关于国民经济相关产业增加值占比的核算数据。数据显示，二零二五年全国数字经济核心产业增加值呈现出稳步增长的良好态势，占国内生产总值的比重已经达到了百分之十一。这一重要数字不仅体现了数字技术与实体经济的深度融合取得了扎实成效，也充分证明了科技创新正在持续赋能高质量发展。对于普通人而言，数字经济的快速壮大意味着更多优质的就业机会和更加便捷的智慧生活体验，全社会正共同分享着数字化转型带来的丰硕成果。",
+    "coach_tip": "朗读时注意数字和百分比的读音要清晰准确，句尾语调保持平稳自信。",
+    "sources": [
+      {
+        "name": "中国新闻网-财经",
+        "url": "https://www.chinanews.com.cn/cj/2026/12-29/10756582.shtml"
+      }
+    ],
+    "audio": {
+      "status": "ready",
+      "voice": "zh-CN-YunyangNeural",
+      "normal_url": "audio/latest-normal.mp3",
+      "slow_url": "audio/latest-slow.mp3",
+      "summary_url": "audio/latest-summary.mp3",
+      "timings_url": "audio/latest-timings.json",
+      "f0_curve_url": null
+    }
+  }
+}

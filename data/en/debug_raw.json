@@ -1,0 +1,509 @@
+{
+  "date": "2027-01-02",
+  "generated_at": "2027-01-02T08:12:06.975467+00:00",
+  "total_candidates": 68,
+  "counts_by_domain": {
+    "tech_ai": 8,
+    "business": 24,
+    "lifestyle": 13,
+    "culture_sports": 23
+  },
+  "domains": {
+    "tech_ai": {
+      "label": "Tech & AI",
+      "candidates": [
+        {
+          "title": "Trump signs legislation to ban Chinese cars from US market",
+          "summary": "The measure, one of the biggest motor industry actions by Washington in decades, follows concerns about national security and jobs.",
+          "source": "BBC Technology",
+          "url": "https://www.bbc.co.uk/news/articles/cr622xg3x9z9o?at_medium=RSS&at_campaign=rss",
+          "published": "Thu, 31 Dec 2026 07:20:23 GMT"
+        },
+        {
+          "title": "Woolworths says cyber-attack cost the Australian supermarket giant $647m",
+          "summary": "The retailer shut down its website earlier this month after hackers gained access to its systems.",
+          "source": "BBC Technology",
+          "url": "https://www.bbc.co.uk/news/articles/cm933gg8dwl2o?at_medium=RSS&at_campaign=rss",
+          "published": "Thu, 31 Dec 2026 01:52:39 GMT"
+        },
+        {
+          "title": "Snapchat owner agrees to pay up to $500m in US child safety settlement",
+          "summary": "The firm said it would introduce features such as daily screen-time limits to teens in some US states.",
+          "source": "BBC Technology",
+          "url": "https://www.bbc.co.uk/news/articles/cwm22x8rrjvgo?at_medium=RSS&at_campaign=rss",
+          "published": "Wed, 30 Dec 2026 18:02:06 GMT"
+        },
+        {
+          "title": "Meta AI boss apologises for using slur and calling humans 'stupid' in leaked audio",
+          "summary": "Alexandr Wang apologised for his language and said his comments had been taken \"out of context\".",
+          "source": "BBC Technology",
+          "url": "https://www.bbc.co.uk/news/articles/c6877pgrel7jo?at_medium=RSS&at_campaign=rss",
+          "published": "Wed, 30 Dec 2026 15:32:19 GMT"
+        },
+        {
+          "title": "Google says cutting-edge AI code stolen in Christmas hack",
+          "summary": "The breach adds to a wave of cyber-attacks that have been linked to the rise of advanced new AI systems.",
+          "source": "BBC Technology",
+          "url": "https://www.bbc.co.uk/news/articles/cw3dd82971jgo?at_medium=RSS&at_campaign=rss",
+          "published": "Wed, 30 Dec 2026 10:47:35 GMT"
+        },
+        {
+          "title": "Machine Gods: The biggest tech story of 2026",
+          "summary": "Machine Gods ' hosts Kevin Roose and Casey Newton unpack their choice for the most iconic tech moment of 2026 – the saga of Nvidia CEO Jensen Huang – and its long-term impact on the AI race.",
+          "source": "NPR Technology",
+          "url": "https://www.npr.org/2027/01/01/nx-s1-6087784/machine-gods-the-biggest-tech-story-of-2026",
+          "published": "Fri, 01 Jan 2027 16:33:47 -0500"
+        },
+        {
+          "title": "2026 was the year that AI became impossible to ignore",
+          "summary": "From AI agents going \"rogue\" to record-breaking mega-listings of AI companies on the stock market, AI demanded our attention and triggered concern.",
+          "source": "NPR Technology",
+          "url": "https://www.npr.org/2026/12/31/nx-s1-6085750/2026-year-in-ai",
+          "published": "Thu, 31 Dec 2026 12:31:03 -0500"
+        },
+        {
+          "title": "In 2026, filmmaking turned to the artifice of storytelling",
+          "summary": "As reality and fiction blended with the proliferation of AI, storytellers went meta: Reality TV stars broke the fourth wall. Nathan Fielder went behind the scenes. Digger tricked us all.",
+          "source": "NPR Technology",
+          "url": "https://www.npr.org/2026/12/30/nx-s1-6095111/2026-in-review-you-can-see-everything-reality-tv-movies-digger",
+          "published": "Wed, 30 Dec 2026 07:00:00 -0500"
+        }
+      ]
+    },
+    "business": {
+      "label": "Business",
+      "candidates": [
+        {
+          "title": "Energy bills rise for millions as price cap jumps by 26%",
+          "summary": "Gas and electricity costs rise as the weather turns colder but 20 million homes will get a £100 payment.",
+          "source": "BBC Business",
+          "url": "https://www.bbc.co.uk/news/articles/cmlyy8yv9z7yo?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 10:43:50 GMT"
+        },
+        {
+          "title": "Trump raises US auto tariffs on Canada in trade war escalation",
+          "summary": "Experts say the levies could disrupt North America's automotive sector - the second-largest in the world behind China.",
+          "source": "BBC Business",
+          "url": "https://www.bbc.co.uk/news/articles/cxr556j571y1o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 04:10:27 GMT"
+        },
+        {
+          "title": "Why has the US banned Chinese cars?",
+          "summary": "Are Chinese cars more advanced than those made in the US or do state subsidies make them cheaper?",
+          "source": "BBC Business",
+          "url": "https://www.bbc.co.uk/news/articles/c6kgxrvmg0m7o?at_medium=RSS&at_campaign=rss",
+          "published": "Thu, 31 Dec 2026 15:16:36 GMT"
+        },
+        {
+          "title": "From Gucci to Lululemon: How a boss's blunder can hurt a business",
+          "summary": "Company leaders' ill-judged remarks can provoke a backlash which takes time to undo.",
+          "source": "BBC Business",
+          "url": "https://www.bbc.co.uk/news/articles/cvj66889373do?at_medium=RSS&at_campaign=rss",
+          "published": "Thu, 31 Dec 2026 12:06:55 GMT"
+        },
+        {
+          "title": "Bet365 boss gets £276m payout but profits fall",
+          "summary": "The payout for Denise Coates, who founded the firm in 2000, comes as profits drop by about 50%.",
+          "source": "BBC Business",
+          "url": "https://www.bbc.co.uk/news/articles/cw8rrgvepl5zo?at_medium=RSS&at_campaign=rss",
+          "published": "Thu, 31 Dec 2026 08:11:04 GMT"
+        },
+        {
+          "title": "Rising costs and fears of blackouts: Inside the battle to keep Britain's lights on",
+          "summary": "Questions are being raised about Britain's energy security and the system's increasing cost.",
+          "source": "BBC Business",
+          "url": "https://www.bbc.co.uk/news/articles/cwz0kze7zxjmo?at_medium=RSS&at_campaign=rss",
+          "published": "Thu, 31 Dec 2026 00:07:05 GMT"
+        },
+        {
+          "title": "Household energy bills forecast to fall in spring - but by just 1%",
+          "summary": "Costs will remain high following a sharp rise in January, energy consultancy Cornwall Insight predicts.",
+          "source": "BBC Business",
+          "url": "https://www.bbc.co.uk/news/articles/cr1eegddg6ewo?at_medium=RSS&at_campaign=rss",
+          "published": "Thu, 31 Dec 2026 09:21:59 GMT"
+        },
+        {
+          "title": "Boss of Gucci owner apologises after saying they 'milk' big spenders like cows",
+          "summary": "Kering told media outlets the comments \"do not reflect the substance or spirit of the discussion\".",
+          "source": "BBC Business",
+          "url": "https://www.bbc.co.uk/news/articles/c68jj04n48meo?at_medium=RSS&at_campaign=rss",
+          "published": "Wed, 30 Dec 2026 16:27:31 GMT"
+        },
+        {
+          "title": "How is AI adoption impacting jobs?",
+          "summary": "Adoption of AI hasn't led to a lot of job losses yet, only a slowdown in hiring for younger workers. Still, uncertainty about the future is driving a lot of anxiety.",
+          "source": "NPR Business",
+          "url": "https://www.npr.org/2027/01/01/nx-s1-6060149/how-is-ai-adoption-impacting-jobs",
+          "published": "Fri, 01 Jan 2027 04:12:44 -0500"
+        },
+        {
+          "title": "The U.S. raises tariffs on vehicles and auto parts from Canada to 35%",
+          "summary": "What the latest tariffs on Canadian imports will mean for the American car industry.",
+          "source": "NPR Business",
+          "url": "https://www.npr.org/2026/12/31/nx-s1-6069851/us-canada-auto-tariffs-35-percent",
+          "published": "Thu, 31 Dec 2026 17:50:49 -0500"
+        },
+        {
+          "title": "A Pennsylvania butcher shop gets creative to deal with high costs",
+          "summary": "NPR makes a visit to Urbaniak Brothers Meats in Erie, Penn., to talk about the costs of feeding a family in 2026.",
+          "source": "NPR Business",
+          "url": "https://www.npr.org/2026/12/31/nx-s1-6092694/a-pennsylvania-butcher-shop-gets-creative-to-deal-with-high-costs",
+          "published": "Thu, 31 Dec 2026 16:22:56 -0500"
+        },
+        {
+          "title": "Honoring the team behind NPR's Morning Edition in 2026",
+          "summary": "NPR's A Martínez gives a year-end shoutout to the people who bring Morning Edition to listeners every day.",
+          "source": "NPR Business",
+          "url": "https://www.npr.org/2026/12/31/nx-s1-6030617/morning-edition-team-2026-behind-the-scenes",
+          "published": "Thu, 31 Dec 2026 04:47:56 -0500"
+        },
+        {
+          "title": "2026 was a roller-coaster year for fuel prices. What's next for 2027?",
+          "summary": "2026 was a bumpy ride for drivers, as they navigated high and fast-changing fuel prices. They made their displeasure known in the midterm elections.",
+          "source": "NPR Business",
+          "url": "https://www.npr.org/2026/12/30/nx-s1-6088960/2026-oil-diesel-gasoline-prices",
+          "published": "Wed, 30 Dec 2026 05:00:00 -0500"
+        },
+        {
+          "title": "Trump says the U.S. has launched new airstrikes against Iran, as Tehran retaliates",
+          "summary": "President Donald Trump warned Tehran the U.S. would obliterate its infrastructure if the regime retaliates by targeting regional energy assets.",
+          "source": "CNBC Top News",
+          "url": "https://www.cnbc.com/2027/01/01/us-launches-airstrikes-against-iran.html",
+          "published": "Sat, 02 Jan 2027 08:09:38 GMT"
+        },
+        {
+          "title": "JetBlue flight lands in Florida with nose gear up",
+          "summary": "",
+          "source": "CNBC Top News",
+          "url": "https://www.cnbc.com/2027/01/01/jetblue-flight-lands-in-florida-with-nose-gear-up-us-faa-says.html",
+          "published": "Sat, 02 Jan 2027 00:01:54 GMT"
+        },
+        {
+          "title": "OpenAI, Anthropic, Google, Meta and other AI companies will be regulated under New York's RAISE Act, which goes into ef…",
+          "summary": "The RAISE Act, an AI safety law passed in 2025, went into effect on Friday. Six major AI labs will have stricter safety incident reporting requirements.",
+          "source": "CNBC Top News",
+          "url": "https://www.cnbc.com/2027/01/01/new-york-raise-act-ai-safety-incident-reporting.html",
+          "published": "Fri, 01 Jan 2027 17:22:10 GMT"
+        },
+        {
+          "title": "Gold had a terrible year in 2026. What the Street expects in 2027",
+          "summary": "The precious metal could recover in the back half of next year if some of the current pressures abate.",
+          "source": "CNBC Top News",
+          "url": "https://www.cnbc.com/2027/01/01/gold-had-a-terrible-year-in-2026-what-the-street-expects-in-2027.html",
+          "published": "Fri, 01 Jan 2027 14:12:09 GMT"
+        },
+        {
+          "title": "The strongest El Niño in decades is set to push up shipping and food prices in 2027",
+          "summary": "The strongest El Niño since 1950 could raise shipping costs and food prices in 2027 as weather disrupts crop production and complicates freight routes.",
+          "source": "CNBC Top News",
+          "url": "https://www.cnbc.com/2027/01/01/el-nino-shipping-costs-food-prices-2027.html",
+          "published": "Fri, 01 Jan 2027 05:01:01 GMT"
+        },
+        {
+          "title": "Trump hikes Canada auto tariffs to 35%",
+          "summary": "The White House said Trump's latest tariff action against Canada was taken in response to Canadian actions that undermine U.S. national security.",
+          "source": "CNBC Top News",
+          "url": "https://www.cnbc.com/2026/12/31/trump-canada-auto-tariffs.html",
+          "published": "Thu, 31 Dec 2026 23:22:08 GMT"
+        },
+        {
+          "title": "Iranian state media reports explosions in Tehran and other cities as US-Iran tensions ratchet up",
+          "summary": "Iranian state media reported explosions across the nation early Saturday, as tensions between the U.S. and Iran have ratcheted up.",
+          "source": "CNBC Top News",
+          "url": "https://www.cnbc.com/2027/01/01/iranian-state-media-reports-explosions-in-tehran-and-other-cities-as-us-iran-tensions-ratchet-up.html",
+          "published": "Fri, 01 Jan 2027 23:13:07 GMT"
+        },
+        {
+          "title": "Cuba, Nicaragua depending on China for drone systems, US intelligence says",
+          "summary": "Democrats have questioned the threat posed by Cuba after Trump ordered strikes this week against what he called Havana's \"offensive drone and missile program.\"",
+          "source": "CNBC Top News",
+          "url": "https://www.cnbc.com/2027/01/01/cuba-nicaragua-depending-on-china-for-drone-systems-us-intelligence-says.html",
+          "published": "Fri, 01 Jan 2027 17:29:19 GMT"
+        },
+        {
+          "title": "China's BYD posts weakest sales growth in six years as competition intensifies",
+          "summary": "A broader push abroad by Chinese automakers is intensifying competition in international markets, while rising trade barriers threaten a key source of growth.",
+          "source": "CNBC Top News",
+          "url": "https://www.cnbc.com/2027/01/01/chinas-byd-weak-sales-growth-as-competition-intensifies.html",
+          "published": "Fri, 01 Jan 2027 10:53:21 GMT"
+        },
+        {
+          "title": "China rehearsed keeping U.S. forces out of a Taiwan conflict, Pentagon says",
+          "summary": "China rehearsed ways to keep U.S. forces out of a Taiwan conflict as it expanded options to strike, blockade or seize the island, according to the Pentagon.",
+          "source": "CNBC Top News",
+          "url": "https://www.cnbc.com/2026/12/31/china-taiwan-military-us-pentagon-report.html",
+          "published": "Thu, 31 Dec 2026 17:03:21 GMT"
+        },
+        {
+          "title": "Booming pharma stocks face a testing year of cheaper GLP-1s, cancer trials, and patent cliffs",
+          "summary": "Pharma stocks enter 2027 with lofty valuations and looming patent cliffs, as cheaper obesity drugs and promising new cancer treatments put growth to the test.",
+          "source": "CNBC Top News",
+          "url": "https://www.cnbc.com/2026/12/31/pharma-2027-obesity-drugs-cancer.html",
+          "published": "Thu, 31 Dec 2026 06:00:01 GMT"
+        }
+      ]
+    },
+    "lifestyle": {
+      "label": "Lifestyle & Science",
+      "candidates": [
+        {
+          "title": "A tiny shrew, a spotted cat and 2026's other animal discoveries",
+          "summary": "It was a big year for species discovery. Scientists identified the first new species of cat and penguin in more than a century. And many more, less charismatic, critters.",
+          "source": "NPR Science",
+          "url": "https://www.npr.org/2026/12/30/nx-s1-6081743/a-tiny-shrew-a-spotted-cat-and-2026s-other-animal-discoveries",
+          "published": "Wed, 30 Dec 2026 17:24:17 -0500"
+        },
+        {
+          "title": "Storm Eric brings snow and ice for parts of the UK",
+          "summary": "Temperatures dropped as low as -5 or -6C (23 or 21F) in rural parts of northern England and Scotland overnight into Saturday, the Met Office has said.",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/news/articles/c9vgg7l80jjdo?at_medium=RSS&at_campaign=rss",
+          "published": "Sat, 02 Jan 2027 07:05:48 GMT"
+        },
+        {
+          "title": "Turbulent times for farming and environment - but what's ahead?",
+          "summary": "After enduring a testing year, some of those in the sectors set out hopes and expectations for 2027.",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/news/articles/c6d011gn00njo?at_medium=RSS&at_campaign=rss",
+          "published": "Sat, 02 Jan 2027 06:50:25 GMT"
+        },
+        {
+          "title": "Another solar eclipse? Five celestial highlights to look forward to in 2027",
+          "summary": "A remarkable solar eclipse, summer shooting stars and an unusually low full Moon are among the astronomical highlights of 2027.",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/weather/articles/cj7520xvewpwo?at_medium=RSS&at_campaign=rss",
+          "published": "Sat, 02 Jan 2027 01:17:07 GMT"
+        },
+        {
+          "title": "Kashmir's locals become lifeline for tourists stranded in snowfall",
+          "summary": "Tourists stranded by heavy snowfall in Indian-administered Kashmir say they found kindness and support from locals.",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/news/articles/c5x220xz21k4o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 22:23:24 GMT"
+        },
+        {
+          "title": "Rose Bowl halted for first time ever as tornado and heavy rain slam Los Angeles",
+          "summary": "Flooding, evacuations and a tornado threat forced the first-ever postponement of the New Year's Day game in its more than 100-year history.",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/news/articles/cw622g1xkmn2o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 21:48:47 GMT"
+        },
+        {
+          "title": "Kashmir avalanches kill at least 72 people",
+          "summary": "The death toll is expected to go up as rescue operations continue at the remote village in Indian-administered Kashmir.",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 18:29:39 GMT"
+        },
+        {
+          "title": "At least 31 dead and dozens missing after avalanche buries Kashmir village",
+          "summary": "Search and rescue operations are taking place after avalanches struck a valley.",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 17:44:05 GMT"
+        },
+        {
+          "title": "Kashmir villagers tell BBC they dug for avalanche survivors for days",
+          "summary": "Local people were left to search for survivors on their own as mobile networks were down and roads blocked.",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 17:37:50 GMT"
+        },
+        {
+          "title": "Storm Eric brings New Year's Day snow and wind warnings for parts of UK",
+          "summary": "Some snow, ice and strong winds are in the forecast as people celebrate the new year.",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/weather/articles/crvgg8jelg1xo?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 15:42:07 GMT"
+        },
+        {
+          "title": "Meteor shower to light up sky",
+          "summary": "Meteor shower lights up sky",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/news/videos/c64gnjx2v7n4o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 06:39:03 GMT"
+        },
+        {
+          "title": "California's Rose Parade postponed for first time ever over relentless storm",
+          "summary": "More than 35,000 customers statewide were without electricity and dozens of flights were delayed Thursday morning.",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/news/articles/cm2kkvd35dldo?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 02:43:08 GMT"
+        },
+        {
+          "title": "Watch: Rose Parade volunteers react to historic postponement due to weather",
+          "summary": "Officials have postponed the Rose Parade, a nationally televised event in California watched by millions of Americans on New Year's Day, for the first time in its 137-year history.",
+          "source": "BBC Science & Environment",
+          "url": "https://www.bbc.co.uk/news/videos/cqj99eprpv42o?at_medium=RSS&at_campaign=rss",
+          "published": "Thu, 31 Dec 2026 19:11:20 GMT"
+        }
+      ]
+    },
+    "culture_sports": {
+      "label": "Culture & Sports",
+      "candidates": [
+        {
+          "title": "Brighton v Manchester United buildup, transfer news and more – matchday live",
+          "summary": "⚽ Seven Premier League games in store, 12.30pm GMT start ⚽ Today’s games | Latest tables | Top scorers | Mail Dominic Good morning and welcome to matchday live ! Dom will be here shortly, but in the meantime, here’s a look at what is coming up today: Premier League Brighton v Manchester United (12.30pm, all times GMT)…",
+          "source": "The Guardian Sport",
+          "url": "https://www.theguardian.com/football/live/2027/jan/02/brighton-v-manchester-united-buildup-transfer-news-and-more-matchday-live",
+          "published": "Sat, 02 Jan 2027 08:00:44 GMT"
+        },
+        {
+          "title": "The Joy of Six: spectacular and eye-popping cricket scorecards",
+          "summary": "From epic rearguards to comical collapses, we pick half-a-dozen cards that should be hung in the Louvre Glamorgan (562-3 dec & 109) lost to Middlesex (584 & 88-0) by 10 wickets Continue reading...",
+          "source": "The Guardian Sport",
+          "url": "https://www.theguardian.com/sport/2027/jan/02/cricket-scorecards-joy-of-six",
+          "published": "Sat, 02 Jan 2027 06:00:43 GMT"
+        },
+        {
+          "title": "My 2027 rugby wishlist: England to win in Dublin and a blockbuster World Cup for the minnows | Ugo Monye",
+          "summary": "Six Nations promises to be special, history awaits women’s Lions and Springboks era will come to a close The first match of any tournament sets the tone for the campaign – just look at the pressure that was on England before they beat Australia in November – but February’s trip to Dublin feels huge. All the more so be…",
+          "source": "The Guardian Sport",
+          "url": "https://www.theguardian.com/sport/2027/jan/02/my-2027-rugby-wishlist-england-to-win-in-dublin-and-a-blockbuster-world-cup-for-the-minnows",
+          "published": "Sat, 02 Jan 2027 08:00:44 GMT"
+        },
+        {
+          "title": "Emma Raducanu passes fitness test on return from injury in United Cup victory",
+          "summary": "Raducanu beats Parry in her first match for six months Britain get off to winning start against France in Sydney Deep into her first set of competitive tennis match in six months, Emma Raducanu found herself flitting from side-to-side in desperate pursuit of the ball. A wicked angled backhand from Diane Parry forced h…",
+          "source": "The Guardian Sport",
+          "url": "https://www.theguardian.com/sport/2027/jan/02/emma-raducanu-diane-parry-great-britain-v-france-united-cup-return-from-injury",
+          "published": "Sat, 02 Jan 2027 03:59:28 GMT"
+        },
+        {
+          "title": "Calvert-Lewin haunts Everton to move Leeds up to fourth and boost European push",
+          "summary": "Leeds had a transformative year in 2026 but on the evidence of the opening night of the new year, 2027 is shaping up to be seismic. This time 12 months ago, surviving relegation was the target for Daniel Farke’s side but now the goals are much loftier, and much more exciting. The glamour of European football under the…",
+          "source": "The Guardian Sport",
+          "url": "https://www.theguardian.com/football/2027/jan/01/everton-leeds-premier-league-match-report",
+          "published": "Fri, 01 Jan 2027 23:20:45 GMT"
+        },
+        {
+          "title": "Luke Littler sets up heavyweight PDC world darts semi-final against Luke Humphries",
+          "summary": "Littler defeats Cross as Humphries eases past Gilding Smith and Joyce into last four for first time Luke Littler set up a blockbuster World Darts Championship semi-final against Luke Humphries after a statement victory over Rob Cross. The back-to-back world ­champion is aiming to become the first man to win three succ…",
+          "source": "The Guardian Sport",
+          "url": "https://www.theguardian.com/sport/2027/jan/01/darts-pdc-world-championships-luke-humphries-littler-rob-cross-ross-smith-ryan-joyce",
+          "published": "Fri, 01 Jan 2027 23:36:54 GMT"
+        },
+        {
+          "title": "In defence of Harry Brook: a wild, luminous talent trapped in cricket’s identity crisis | Barney Ronay",
+          "summary": "Dismissal against South Africa attracted rage but if he seems confused, maybe what he’s being asked to do is confusing When Stravinsky’s Rite of Spring was first performed in Paris in 1913 there was a spontaneous fistfight in the theatre, so enraged was the wing-collared crowd by its arrhythmic notations, by the sligh…",
+          "source": "The Guardian Sport",
+          "url": "https://www.theguardian.com/sport/2027/jan/01/in-defence-harry-brook-england-south-africa-cricket",
+          "published": "Fri, 01 Jan 2027 18:00:25 GMT"
+        },
+        {
+          "title": "World Blitz chess organisers admit mistake in 11-year-old Sivanandan’s groundbreaking final",
+          "summary": "Historic showing includes wins against elite of the women’s game but ends in contentious circumstances in Istanbul Bodhana Sivanandan, the 11-year-old Harrow schoolgirl who is England’s No 1 woman player, advanced to fresh records on Wednesday with a historic performance at the Women’s World Blitz Championship in Ista…",
+          "source": "The Guardian Sport",
+          "url": "https://www.theguardian.com/sport/2027/jan/01/womens-world-blitz-chess-organisers-admit-mistake-11-year-old-bodhana-sivanandan-groundbreaking-final",
+          "published": "Fri, 01 Jan 2027 07:50:13 GMT"
+        },
+        {
+          "title": "Cheltenham left to count cost after sell-out New Year’s Day meeting abandoned",
+          "summary": "Deluge of rain followed by settling of snow on track Attendance of 46,000 had previously been announced Cheltenham’s sell-out New Year’s Day meeting was abandoned as a deluge that descended to waterlog the track was followed by a heavy coating of snow. With 46,000 expected through the gates, the cancellation was anoth…",
+          "source": "The Guardian Sport",
+          "url": "https://www.theguardian.com/sport/2027/jan/01/cheltenham-horse-racing-abandonment",
+          "published": "Fri, 01 Jan 2027 09:50:43 GMT"
+        },
+        {
+          "title": "Guardian Footballer of the Year Vozinha: ‘I always felt I would make it one day’",
+          "summary": "The Cape Verde goalkeeper looks back on achieving worldwide fame at the World Cup after more than 20 years of hard work The Guardian Footballer of the Year is an award given to a player who has done something remarkable, whether by overcoming adversity, helping others or setting a sporting example by acting with excep…",
+          "source": "The Guardian Sport",
+          "url": "https://www.theguardian.com/football/2027/jan/01/guardian-footballer-of-the-year-vozinha-cape-verde-colo-colo-interview",
+          "published": "Fri, 01 Jan 2027 12:00:18 GMT"
+        },
+        {
+          "title": "NFL playoff race: Bears and Lions set for winner-take-all NFC North clash",
+          "summary": "The best division in football arrives at its climax on Sunday with Chicago looking to secure the season sweep and Detroit out for revenge The best division in football reaches its climax on Sunday. It may even be the best division ever, if the Vikings and Packers win this week. If they do, the NFC North will finish a…",
+          "source": "The Guardian Sport",
+          "url": "https://www.theguardian.com/sport/2027/jan/01/nfl-playoff-race-bears-lions-nfc-north",
+          "published": "Fri, 01 Jan 2027 09:00:17 GMT"
+        },
+        {
+          "title": "Moyes 'knows Everton DNA' - but can he stop their slump?",
+          "summary": "Defeat by Leeds United on Friday leaves Everton winless in nine games and fans venting their fury - can manager David Moyes turn things around?",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/articles/cv1jj5w51450o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 23:51:39 GMT"
+        },
+        {
+          "title": "'I'm a dreamer' - Fabregas' rise from Arsenal teenager to exciting coach",
+          "summary": "Cesc Fabregas was 16 when he joined Arsenal at the start of a glittering playing career. Now he is one of Europe's best young coaches.",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/articles/cq9881xjl9l4o?at_medium=RSS&at_campaign=rss",
+          "published": "Sat, 02 Jan 2027 06:33:31 GMT"
+        },
+        {
+          "title": "My family received death threats - Calvert-Lewin",
+          "summary": "Leeds United striker Dominic Calvert-Lewin says that his family received death threats when he left Everton in 2025.",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/articles/crgqq3ny2q4no?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 23:00:55 GMT"
+        },
+        {
+          "title": "Leeds beat struggling Everton to jump into top four",
+          "summary": "Dominic Calvert-Lewin scores against his former side as Leeds United cruise past struggling Everton to go fourth in the Premier League and pile more pressure on David Moyes.",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/videos/cwkggnxm5n25o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 22:39:12 GMT"
+        },
+        {
+          "title": "Brazilian striker Sales, 24, dies after suffering head injury in training",
+          "summary": "Brazilian striker Arthur Sales dies at the age of 24 after suffering a serious head injury during a training session last month.",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/articles/cwm223yggr3no?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 19:08:26 GMT"
+        },
+        {
+          "title": "Now not the time for Shaw and Maguire contract talks - Pochettino",
+          "summary": "Manchester United boss Mauricio Pochettino praises Harry Maguire and Luke Shaw, but says contract talks are not a priority at the moment.",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/articles/c6geenzn487zo?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 15:44:39 GMT"
+        },
+        {
+          "title": "Key man Rice is Arsenal's 'thermostat', says Arteta",
+          "summary": "Arsenal manager Mikel Arteta says midfielder Declan Rice is the \"thermostat\" of the team.",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/articles/cm200xdy25yzo?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 23:17:56 GMT"
+        },
+        {
+          "title": "Eyeing top six & facing relegation at same time - the Premiership paradox",
+          "summary": "New year, new hope and dreams, but the same enjoyably chaotic Scottish Premiership.",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/articles/cmwyy7wlzd25o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 16:52:59 GMT"
+        },
+        {
+          "title": "Man Utd's Quansah interest dismissed - Saturday's gossip",
+          "summary": "England defender Jarell Quansah is on Manchester United's radar, Rayan Ait-Nouri is set to leave Manchester City and Harvey Elliott could move to Hull.",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/articles/cmy88dpn8g7po?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 20:17:58 GMT"
+        },
+        {
+          "title": "Who am I? Plus today's other quizzes",
+          "summary": "Test your ball knowledge against today's Who Am I?, Five in Five and Brainteaser.",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/articles/cq788x075nzjo?at_medium=RSS&at_campaign=rss",
+          "published": "Sat, 02 Jan 2027 06:37:08 GMT"
+        },
+        {
+          "title": "Everton have been in more difficult positions before - Moyes",
+          "summary": "Everton manager David Moyes maintains his club have a fighting chance of staying in the Premier League, believing both himself and Everton have overcome tougher positions in the past.",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/videos/c63rrle3dwq8o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 22:55:23 GMT"
+        },
+        {
+          "title": "I'm happy to have Calvert-Lewin - Farke",
+          "summary": "Leeds United manager Daniel Farke praises the performance of Dominic Calvert-Lewin, who scored and assisted in a win against the striker's former club Everton.",
+          "source": "BBC Football",
+          "url": "https://www.bbc.co.uk/sport/football/videos/cm9wwk4nnle5o?at_medium=RSS&at_campaign=rss",
+          "published": "Fri, 01 Jan 2027 22:46:49 GMT"
+        }
+      ]
+    }
+  }
+}

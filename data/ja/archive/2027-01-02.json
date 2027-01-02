@@ -1,0 +1,97 @@
+{
+  "date": "2027-01-02",
+  "lang": "ja",
+  "version": 2,
+  "mode": "gemini",
+  "generated_at": "2027-01-02T08:10:35.200253+00:00",
+  "domains": {
+    "tech_ai": [
+      {
+        "id": "2027-01-02-tech_ai-01",
+        "headline": "AI投資判断の4つの問い",
+        "sentence": "AI投資の価値を最大化するには四つの問いで判断軸を整理することが重要です。",
+        "summary": "ビジネスを支える人工知能への投資をどのように判断すればよいのか、その効果的な見極め方が注目を集めています。生成技術やAIエージェントが急速に普及する中で、やみくもに導入するのではなく、明確な価値や成果を生み出すための基準が求められています。企業が限られた予算とリソースを有効に活用し、現場の業務効率化や新たな価値創造につなげるためには、投資の目的や費用対効果を多角的に検証することが欠かせません。こうした判断軸をあらかじめ組織内で共有しておくことで、導入後のミスマッチを防ぎ、持続的な成長を支える基盤づくりが可能になります。",
+        "coach_tip": "「四つの問いで」の部分で少しポーズを置き、リズムよく発音しましょう。",
+        "sources": [
+          {
+            "name": "ITmedia AI＋",
+            "url": "https://www.itmedia.co.jp/business/articles/2701/02/news002.html"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "ja-JP-KeitaNeural",
+          "audio_url": "audio/tech_ai.mp3",
+          "timings_url": "audio/tech_ai-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ],
+    "business": [
+      {
+        "id": "2027-01-02-business-01",
+        "headline": "テスラとトヨタの時価総額",
+        "summary": "販売台数では大きな差がありながらも、高い時価総額を誇る企業の背景には独自のプラットフォーム戦略があります。自動車産業が大きな転換期を迎える中、従来の生産規模だけでなく、ソフトウェアやサービスを含めた総合的な事業モデルが市場からどのように評価されているのかを知ることは、現代の経済やビジネスの動向を理解する上で非常に重要です。効率的な生産体制の構築と、次世代を見据えた新しい価値の提供方法を比較することで、これからの企業の強さのあり方や、グローバル市場における競争の仕組みが明確に見えてきます。",
+        "sentence": "販売台数の違いを超えて高い時価総額を維持する背景には独自の戦略があります。",
+        "coach_tip": "「背景には」のイントネーションを自然に下げ、落ち着いたトーンで読みましょう。",
+        "sources": [
+          {
+            "name": "ITmedia ビジネスオンライン",
+            "url": "https://www.itmedia.co.jp/business/articles/2701/02/news001.html"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "ja-JP-KeitaNeural",
+          "audio_url": "audio/business.mp3",
+          "timings_url": "audio/business-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ],
+    "lifestyle": [
+      {
+        "id": "2027-01-02-lifestyle-01",
+        "headline": "日本海側で大雪と交通影響",
+        "summary": "強い冬型の気圧配置と上空の寒気の影響により、北日本や北陸などの日本海側を中心に雪が急激に増えています。気象庁などは大雪による大規模な交通障害や安全への警戒を呼びかけており、今後の気象情報に十分な注意が必要です。年末年始の移動シーズンと重なったことで、空の便や鉄道などの交通機関にも一部で遅れや影響が出ています。雪深い地域にお住まいの方や移動を予定している方は、最新の運行状況のこまめな確認と、時間に余裕を持った安全な行動が求められます。",
+        "sentence": "強い冬型の気圧配置の影響で日本海側を中心に大雪となり交通への警戒が必要です。",
+        "coach_tip": "「日本海側を中心に」の部分をはっきりと発音し、全体のテンポを整えましょう。",
+        "sources": [
+          {
+            "name": "NHK ニュース",
+            "url": "https://news.web.nhk/newsweb/na/nd-20270101de00177"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "ja-JP-KeitaNeural",
+          "audio_url": "audio/lifestyle.mp3",
+          "timings_url": "audio/lifestyle-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ],
+    "culture_sports": [
+      {
+        "id": "2027-01-02-culture_sports-01",
+        "headline": "箱根駅伝で早大が往路優勝",
+        "summary": "新春の風物詩である東京箱根間往復大学駅伝競走の往路が行われ、各大学のランナーたちが寒さや強風を乗り越えて力強い走りを見せました。厳しい山登りの区間を含めて選手一人ひとりが持てる力を出し切り、たすきをつないだ結果、早稲田大学が見事に往路優勝を飾りました。沿道には多くのファンや関係者が駆けつけ、選手たちに温かい声援を送りました。翌日の復路に向けて各校がどのような戦略で巻き返しを狙うのか、スポーツファンの大きな注目を集めています。",
+        "sentence": "新春の箱根駅伝の往路で早稲田大学が力強い走りを見せて見事に優勝しました。",
+        "coach_tip": "「見事に」をやや強調し、スポーツニュースらしい明るく元気な声のトーンを意識しましょう。",
+        "sources": [
+          {
+            "name": "Yahoo!ニュース（スポーツ）",
+            "url": "https://news.yahoo.co.jp/pickup/6608546?source=rss"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "ja-JP-KeitaNeural",
+          "audio_url": "audio/culture_sports.mp3",
+          "timings_url": "audio/culture_sports-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ]
+  }
+}

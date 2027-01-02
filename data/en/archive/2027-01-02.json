@@ -1,0 +1,97 @@
+{
+  "date": "2027-01-02",
+  "lang": "en",
+  "version": 2,
+  "mode": "gemini",
+  "generated_at": "2027-01-02T08:11:05.962117+00:00",
+  "domains": {
+    "tech_ai": [
+      {
+        "id": "2027-01-02-tech_ai-01",
+        "headline": "AI Dominates 2026 Tech Landscape",
+        "sentence": "Artificial intelligence became impossible to ignore in 2026 through massive market growth and viral agent moments.",
+        "summary": "Throughout 2026, artificial intelligence captured global attention as autonomous systems dominated headlines and major companies achieved record-breaking stock market listings. From conversational assistants exhibiting unexpected behaviors to everyday users integrating machine learning tools into creative workflows, the technology sparked intense public debate. Observers note that these rapid advancements fundamentally shifted how society views digital innovation, setting the stage for even deeper integration into daily life in the coming year. This historic surge proved that AI is no longer a futuristic concept.",
+        "coach_tip": "Stress key nouns like market and agents, and pause slightly after introductory prepositional phrases.",
+        "sources": [
+          {
+            "name": "NPR Technology",
+            "url": "https://www.npr.org/2026/12/31/nx-s1-6085750/2026-year-in-ai"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "en-US-AndrewNeural",
+          "audio_url": "audio/tech_ai.mp3",
+          "timings_url": "audio/tech_ai-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ],
+    "business": [
+      {
+        "id": "2027-01-02-business-01",
+        "headline": "Pharma Stocks Face 2027 Challenges",
+        "summary": "Major pharmaceutical companies enter the new year facing significant financial hurdles due to looming patent expirations and cheaper weight-loss treatments. Industry leaders must navigate shifting consumer demands and lower-cost alternatives for popular drugs while maintaining high research investments. Analysts suggest that adapting to these market pressures will be crucial for sustaining growth throughout the upcoming fiscal quarters. Balancing affordable healthcare access with corporate profitability remains a primary objective for the sector.",
+        "sentence": "Major pharmaceutical companies enter the new year facing significant financial hurdles due to looming patent expirations.",
+        "coach_tip": "Maintain an upbeat, steady rhythm while clearly pronouncing compound terms like weight-loss.",
+        "sources": [
+          {
+            "name": "CNBC Top News",
+            "url": "https://www.cnbc.com/2026/12/31/pharma-2027-obesity-drugs-cancer.html"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "en-US-AndrewNeural",
+          "audio_url": "audio/business.mp3",
+          "timings_url": "audio/business-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ],
+    "lifestyle": [
+      {
+        "id": "2027-01-02-lifestyle-01",
+        "headline": "Exciting Astronomical Events For 2027",
+        "summary": "Stargazers have plenty to look forward to in the coming months with a series of remarkable celestial events on the horizon. Observers can anticipate a stunning solar eclipse, vibrant summer shooting star displays, and uniquely low full moons lighting up the night sky. These upcoming phenomena offer wonderful opportunities for amateur astronomers and families to engage with science outdoors. Experts encourage communities to find dark-sky locations to fully appreciate these natural wonders.",
+        "sentence": "Stargazers have plenty to look forward to in the coming months with a series of remarkable celestial events.",
+        "coach_tip": "Use an engaging, enthusiastic tone when listing celestial highlights to capture listener curiosity.",
+        "sources": [
+          {
+            "name": "BBC Science & Environment",
+            "url": "https://www.bbc.co.uk/weather/articles/cj7520xvewpwo"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "en-US-AndrewNeural",
+          "audio_url": "audio/lifestyle.mp3",
+          "timings_url": "audio/lifestyle-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ],
+    "culture_sports": [
+      {
+        "id": "2027-01-02-culture_sports-01",
+        "headline": "Raducanu Makes Successful Injury Return",
+        "summary": "British tennis star Emma Raducanu made a triumphant return to competitive action by securing a victory at the United Cup in Sydney. Having spent six months on the sidelines recovering from injury, she displayed remarkable resilience during a challenging match against Diane Parry. This encouraging performance gives her squad a strong start in the tournament and boosts personal confidence for the upcoming grand slam season. Fans welcomed her back to the court with tremendous enthusiasm.",
+        "sentence": "British tennis star Emma Raducanu made a triumphant return to competitive action by securing a victory.",
+        "coach_tip": "Emphasize names like Emma Raducanu clearly and keep a lively sports-broadcast cadence.",
+        "sources": [
+          {
+            "name": "The Guardian Sport",
+            "url": "https://www.theguardian.com/sport/2027/jan/02/emma-raducanu-diane-parry-great-britain-v-france-united-cup-return-from-injury"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "en-US-AndrewNeural",
+          "audio_url": "audio/culture_sports.mp3",
+          "timings_url": "audio/culture_sports-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "date": "2027-01-02",
+  "lang": "zh",
+  "version": 2,
+  "mode": "gemini",
+  "generated_at": "2027-01-02T08:10:01.371024+00:00",
+  "domains": {
+    "tech_ai": [
+      {
+        "id": "2027-01-02-tech_ai-01",
+        "headline": "开源浏览器发布新版本",
+        "sentence": "独立开源浏览器引擎项目正式发布了面向个人电脑系统的版本。",
+        "summary": "近日，独立编写的开源浏览器引擎项目正式推出了面向个人电脑系统的版本。这款软件与主流的技术路线不同，它完全从零开始构建，且不依赖现有的商业内核，由一家非营利组织提供支持。其核心定位是保持引擎的完全独立，专注于浏览器的基础功能，不涉足其他冗余产品，也不通过内置默认搜索等形式来进行商业变现。这次新版本的发布，为广大用户和开发者在日常上网时提供了一个更加纯净、轻量且开源的新选择，进一步丰富了软件市场的多元化生态。",
+        "coach_tip": "注意句中的停顿，保持语速平稳，读出科技资讯的专业感。",
+        "sources": [
+          {
+            "name": "开源中国",
+            "url": "https://www.oschina.net/news/504694/ladybird-windows-alpha"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "zh-CN-YunyangNeural",
+          "audio_url": "audio/tech_ai.mp3",
+          "timings_url": "audio/tech_ai-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ],
+    "business": [
+      {
+        "id": "2027-01-02-business-01",
+        "headline": "国内航线燃油费将下调",
+        "sentence": "国内航线燃油附加费即将迎来下调，旅客购买春运机票将节省开支。",
+        "summary": "记者从多家航空公司获悉，从1月5日起销售的国内航线机票，其燃油附加费将进行下调。对于即将到来的春运出行高峰来说，这一调整无疑是一个好消息，旅客购买相关机票最高可以降低60元。燃油附加费的下调直接降低了民众的出行成本，不仅能有效减轻广大返乡过年和旅游旅客的经济负担，也将进一步激发春运期间的航空出行需求，对促进假期消费和旅游市场的发展起到积极的推动作用。",
+        "coach_tip": "数字和金额处要读得清晰准确，语气要轻松自然。",
+        "sources": [
+          {
+            "name": "中国新闻网-财经",
+            "url": "https://www.chinanews.com.cn/cj/2027/01-02/10758824.shtml"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "zh-CN-YunyangNeural",
+          "audio_url": "audio/business.mp3",
+          "timings_url": "audio/business-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ],
+    "lifestyle": [
+      {
+        "id": "2027-01-02-lifestyle-01",
+        "headline": "科学应对冬季皮肤干燥",
+        "sentence": "冬季气温降低导致皮肤容易干燥起皮，我们需要掌握科学的皮肤保湿方法。",
+        "summary": "每到寒冷的冬季，很多人都会发现虽然面部依然容易出油，但小腿等部位却干得起皮甚至掉屑。面对这种季节性皮肤问题，市场上出现了各种各样的沐浴油和保湿产品。面对琳琅满目的护肤品，我们不能盲目跟风，而应该根据自己的肤质理性选择。植物油、矿物油和甘油等成分各有不同的特点，了解它们的保湿原理才能真正做到有效护肤。在洗澡后及时涂抹身体乳，锁住水分，才能让我们的皮肤在冬日里保持健康润泽，远离干痒困扰。",
+        "coach_tip": "语气要温和亲切，像是在和朋友分享生活小常识。",
+        "sources": [
+          {
+            "name": "中国新闻网-生活",
+            "url": "https://www.chinanews.com.cn/life/2026/12-31/10757810.shtml"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "zh-CN-YunyangNeural",
+          "audio_url": "audio/lifestyle.mp3",
+          "timings_url": "audio/lifestyle-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ],
+    "culture_sports": [
+      {
+        "id": "2027-01-02-culture_sports-01",
+        "headline": "万名跑者赛道激情开跑",
+        "sentence": "数千名跑者齐聚赛道鸣笛开赛，用健康奔跑的方式充满活力地迎接新的一年。",
+        "summary": "新年第一天，一场备受瞩目的迎新跑步活动在专业赛道上鸣笛开赛。来自各地的数千名跑步爱好者从发车直道奔涌而出，在充满速度与激情的赛道上用脚步写下对新年的美好期盼。此类全民健身活动不仅让大家在假期里享受到了运动的快乐，更展现了积极向上的生活态度和城市活力。通过将体育赛事与传统节日相结合，既丰富了群众的精神文化生活，也带动了全民健身热潮，让人们在强身健体的同时，以饱满的精神面貌开启新的一年。",
+        "coach_tip": "语速要欢快有力，展现出体育赛事的活力与激情。",
+        "sources": [
+          {
+            "name": "中国新闻网-体育",
+            "url": "https://www.chinanews.com.cn/ty/2027/01-01/10758645.shtml"
+          }
+        ],
+        "audio": {
+          "status": "ready",
+          "voice": "zh-CN-YunyangNeural",
+          "audio_url": "audio/culture_sports.mp3",
+          "timings_url": "audio/culture_sports-timings.json",
+          "f0_curve_url": null
+        }
+      }
+    ]
+  }
+}

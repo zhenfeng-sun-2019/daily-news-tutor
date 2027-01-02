@@ -1,0 +1,495 @@
+{
+  "date": "2027-01-02",
+  "generated_at": "2027-01-02T08:11:00.758074+00:00",
+  "total_candidates": 66,
+  "counts_by_domain": {
+    "tech_ai": 17,
+    "business": 16,
+    "lifestyle": 15,
+    "culture_sports": 18
+  },
+  "domains": {
+    "tech_ai": {
+      "label": "テクノロジー・AI",
+      "candidates": [
+        {
+          "title": "膨らむ“AIコスト“にご用心 「4つの問い」で分かるAI投資の判断軸とは",
+          "summary": "ビジネスを支えるAIへの投資をどう判断すればよいのか。実は、AI投資は「4つの問い」で整理できる。AIの価値や成果をつぶさない、投資の鍵とは。",
+          "source": "ITmedia AI＋",
+          "url": "https://www.itmedia.co.jp/business/articles/2701/02/news002.html",
+          "published": "Sat, 02 Jan 2027 08:00:00 +0900"
+        },
+        {
+          "title": "2027年を“AI実装元年”にできるか否かの分かれ道とは",
+          "summary": "生成AIやAIエージェントが急速に浸透する一方、実務上のさまざまな課題が噴出した2026年。テクノロジーに対する期待と懸念が交錯する中、2027年は何を目指すべきなのでしょうか。",
+          "source": "ITmedia AI＋",
+          "url": "https://atmarkit.itmedia.co.jp/ait/articles/2701/02/news005.html",
+          "published": "Sat, 02 Jan 2027 05:00:00 +0900"
+        },
+        {
+          "title": "図解で分かる「AI変革」のギモン DXとの違い、情シス任せにしない推進体制――まとめてチェック",
+          "summary": "AI時代に叫ばれる「AI変革」は、DXとどう違うのでしょうか。情シスに頼らないAI推進体制をどう作ればよいのでしょうか。「AX」のギモンを解説します。",
+          "source": "ITmedia AI＋",
+          "url": "https://www.itmedia.co.jp/business/articles/2701/01/news005.html",
+          "published": "Fri, 01 Jan 2027 08:00:00 +0900"
+        },
+        {
+          "title": "ChatGPT vs. Google検索──どっちで調べるのが学習効果が高い？ 8日間の実験で検証した研究",
+          "summary": "米ジョージア工科大学やミシガン大学などに所属する研究者らが発表した論文「Learning by Chatting? Investigating the Impact of Generative AI on Information Seeking and Learning」は、AIチャットbotと検索エンジンではどちらが学習効果が高いかを検証した研究報告だ。",
+          "source": "ITmedia AI＋",
+          "url": "https://www.itmedia.co.jp/news/article/2612/31/2000004461/",
+          "published": "Thu, 31 Dec 2026 12:00:00 +0900"
+        },
+        {
+          "title": "PC作業でAIを開いて打ち込む手間、ボタンと声で減らせるか Gensparkの新デバイスを試す",
+          "summary": "スマホなら口元に寄せるだけの音声入力も、PCではそうもいかない。そこで欲しくなるのが、5つのボタンとマイクを備えた「SecondBrain VoicePad」だ。声でAIに仕事を頼み、選んだ英文をその場で訳し、会議も議事録にする。便利な機能が多すぎて、今度はボタンが足りない。発売前のサンプルを、背後で動く「Genspark」のサービスごと試した。",
+          "source": "ITmedia AI＋",
+          "url": "https://www.itmedia.co.jp/news/article/2612/31/2000004474/",
+          "published": "Thu, 31 Dec 2026 10:00:00 +0900"
+        },
+        {
+          "title": "池田泉州銀行が見直した営業データの残し方 「Excel転記」に頼らない仕組みとは",
+          "summary": "池田泉州銀行では、顧客情報がExcelや担当者の記憶に分散し、営業記録の質や量にもばらつきがあった。SalesforceとbellSalesAIの連携によって、現場の入力負担を抑えながら営業データを蓄積する仕組みに変えたという。",
+          "source": "ITmedia AI＋",
+          "url": "https://kn.itmedia.co.jp/kn/article/2612/31/2000004480/",
+          "published": "Thu, 31 Dec 2026 09:23:52 +0900"
+        },
+        {
+          "title": "生成AIの「モデル」「ハーネス」「アプリ」どう違う？ 知れば納得、AIシステムの仕組み",
+          "summary": "一口に「生成AI」と言っても、その内側には「モデル」「ハーネス」「アプリ」という3つのレイヤーに分かれています。それぞれどのような役割なのでしょうか。",
+          "source": "ITmedia AI＋",
+          "url": "https://www.itmedia.co.jp/business/articles/2612/31/news004.html",
+          "published": "Thu, 31 Dec 2026 08:00:00 +0900"
+        },
+        {
+          "title": "生成AIはなぜ「人間みたい」に文章を書けるの？ AI時代の“超基礎“を教えます",
+          "summary": "「ChatGPT」の登場によって一気に普及した生成AI。その発展の裏には、技術的な成果が多数隠れている。なぜ“人間のように”テキストを出力できるのか。その秘密を解説します。",
+          "source": "ITmedia AI＋",
+          "url": "https://www.itmedia.co.jp/business/articles/2612/31/news003.html",
+          "published": "Thu, 31 Dec 2026 08:00:00 +0900"
+        },
+        {
+          "title": "プログラミングも野球も未経験、それでもAIで戦略を立案 「東大野球部」学生アナリスト組織運営の工夫",
+          "summary": "東京六大学野球で長く最下位に甘んじている、東京大学野球部。首脳陣や選手たちとは別に、2020年からアナリスト組織を立ち上げ、AIなどを駆使しながらデータ分析や戦略の立案を行っている。2027年度のチームから新設された役職「チーフアナリスト」に就いた、3年生の榎 祥吾さんに組織運営の裏側を聞いた。",
+          "source": "ITmedia NEWS",
+          "url": "https://www.itmedia.co.jp/news/article/2701/02/2000004289/",
+          "published": "Sat, 02 Jan 2027 08:00:00 +0900"
+        },
+        {
+          "title": "EVで長距離帰省、普段は意識しない「帰省先の充電」 横浜⇔岡山の往復で実感した自宅充電の価値",
+          "summary": "テスラ「Model 3」で横浜から岡山の実家まで往復約1300kmを走った筆者。道中や帰省先での充電、ハイブリッド車とのエネルギーコスト比較を通じて、EVで長距離移動する際の充電を考える。",
+          "source": "ITmedia NEWS",
+          "url": "https://www.itmedia.co.jp/news/article/2612/30/2000004476/",
+          "published": "Wed, 30 Dec 2026 18:06:58 +0900"
+        },
+        {
+          "title": "東大野球部 AI駆使する組織の裏側",
+          "summary": "",
+          "source": "Yahoo!ニュース（IT）",
+          "url": "https://news.yahoo.co.jp/pickup/6608554?source=rss",
+          "published": "Sat, 02 Jan 2027 05:45:02 GMT"
+        },
+        {
+          "title": "iOS 27搭載機狙う攻撃キット発見",
+          "summary": "",
+          "source": "Yahoo!ニュース（IT）",
+          "url": "https://news.yahoo.co.jp/pickup/6608536?source=rss",
+          "published": "Sat, 02 Jan 2027 03:46:41 GMT"
+        },
+        {
+          "title": "人型ロボ量産モデル テスラが公開",
+          "summary": "",
+          "source": "Yahoo!ニュース（IT）",
+          "url": "https://news.yahoo.co.jp/pickup/6608490?source=rss",
+          "published": "Fri, 01 Jan 2027 12:41:35 GMT"
+        },
+        {
+          "title": "26年の漏洩情報は前年の23倍 集計",
+          "summary": "",
+          "source": "Yahoo!ニュース（IT）",
+          "url": "https://news.yahoo.co.jp/pickup/6608451?source=rss",
+          "published": "Fri, 01 Jan 2027 06:18:37 GMT"
+        },
+        {
+          "title": "細断した文書をAIが復元 対策は",
+          "summary": "",
+          "source": "Yahoo!ニュース（IT）",
+          "url": "https://news.yahoo.co.jp/pickup/6608272?source=rss",
+          "published": "Thu, 31 Dec 2026 01:21:22 GMT"
+        },
+        {
+          "title": "GMO攻撃 北朝鮮系の痕跡を確認",
+          "summary": "",
+          "source": "Yahoo!ニュース（IT）",
+          "url": "https://news.yahoo.co.jp/pickup/6608240?source=rss",
+          "published": "Wed, 30 Dec 2026 14:05:28 GMT"
+        },
+        {
+          "title": "メタAI責任者が謝罪 侮蔑的な言葉",
+          "summary": "",
+          "source": "Yahoo!ニュース（IT）",
+          "url": "https://news.yahoo.co.jp/pickup/6608226?source=rss",
+          "published": "Wed, 30 Dec 2026 12:12:59 GMT"
+        }
+      ]
+    },
+    "business": {
+      "label": "経済・ビジネス",
+      "candidates": [
+        {
+          "title": "【決算書の読み方・B/S編】しまむら、JR東、MUFG、任天堂の「貸借対照表」を比較してみると……",
+          "summary": "決算を見れば、企業の業績や経営状態を読み解ける。しかし、その基礎知識を学ぶ時間がない――そんなビジネスパーソンのために、財務三表を解説する。今回は「貸借対照表」（B/S）を解説する。",
+          "source": "ITmedia ビジネスオンライン",
+          "url": "https://www.itmedia.co.jp/business/articles/2701/02/news004.html",
+          "published": "Sat, 02 Jan 2027 15:00:00 +0900"
+        },
+        {
+          "title": "字面が似ている「要望・要求・要件」の違いは？ システム開発で“御用聞き”にならないための基礎知識",
+          "summary": "システム開発の上流に当たる「要件定義」は重要な工程です。その役割や、言葉の意味を説明できるでしょうか。「家づくり」に例えながら、図を用いて分かりやすく解説します。",
+          "source": "ITmedia ビジネスオンライン",
+          "url": "https://www.itmedia.co.jp/business/articles/2701/02/news003.html",
+          "published": "Sat, 02 Jan 2027 08:00:00 +0900"
+        },
+        {
+          "title": "売上は「トヨタ」の3分の1なのに時価総額は約5倍 「テスラ」が世界の自動車メーカーを圧倒するワケ",
+          "summary": "販売台数約200万台弱のテスラが、年間1000万台を売るトヨタの時価総額の約5倍に達する――。この不条理な逆転現象の裏には、シリコンバレー流のプラットフォーム覇権主義がある。",
+          "source": "ITmedia ビジネスオンライン",
+          "url": "https://www.itmedia.co.jp/business/articles/2701/02/news001.html",
+          "published": "Sat, 02 Jan 2027 07:00:00 +0900"
+        },
+        {
+          "title": "「社長、その発言はマズいです」と言えるか？ 有事の会見で「裸の王さま」を生まないために、企業が強化する対策は",
+          "summary": "日本リスクコミュニケーション協会（東京都港区）の調査によると、経営トップの対外発信に対して進言しにくいと感じている人ほど、トップのメディア対応力を低く評価する傾向が見られた。経営トップに率直な意見を伝えられる組織風土と、企業の危機対応力には、どのような関係があるのか。",
+          "source": "ITmedia ビジネスオンライン",
+          "url": "https://www.itmedia.co.jp/business/articles/2701/01/news003.html",
+          "published": "Fri, 01 Jan 2027 07:00:00 +0900"
+        },
+        {
+          "title": "ソニー・ピクチャーズが「ビッグ5」に躍進した理由 転機は700万ドルの『スパイダーマン』",
+          "summary": "1989年に米コロンビア・ピクチャーズを巨額買収し、当初は「失敗」とたたかれたソニー・ピクチャーズ。しかしその後、ハリウッド「ビッグ5」の一角へと躍進した。その逆転劇と、独自のIP戦略を紹介する。",
+          "source": "ITmedia ビジネスオンライン",
+          "url": "https://www.itmedia.co.jp/business/articles/2701/01/news001.html",
+          "published": "Fri, 01 Jan 2027 07:00:00 +0900"
+        },
+        {
+          "title": "「自己都合退職」だと数千万円を損する!? シリコンバレーのエンジニアが体験した“レイオフ天国“のリアル",
+          "summary": "シリコンバレーのテック業界では、自ら辞職するか会社都合で解雇（レイオフ）されるかで、受け取れる補償に天と地ほどの差がある。大手動画配信テック企業で破格の報酬と手厚いレイオフ補償を経験したエンジニアの事例と、AIの進化で激変する現地のリアルに迫る。",
+          "source": "ITmedia ビジネスオンライン",
+          "url": "https://www.itmedia.co.jp/business/articles/2612/31/news001.html",
+          "published": "Thu, 31 Dec 2026 07:00:00 +0900"
+        },
+        {
+          "title": "スキのボタンを「星→ハート」に、「サポートする」→「チップで応援」 noteが実践する「デザインの工夫」の効果",
+          "summary": "「note」ではデザインの工夫で、利用者の行動を変えることに成功しています。",
+          "source": "ITmedia ビジネスオンライン",
+          "url": "https://www.itmedia.co.jp/business/articles/2612/31/news002.html",
+          "published": "Thu, 31 Dec 2026 07:00:00 +0900"
+        },
+        {
+          "title": "【若者を知る】なぜ「setlog」はこんなにヒットした？ 「インスタ」「BeReal」との違い、変わるSNSの立ち位置",
+          "summary": "記録アプリ「setlog」（セットログ）がヒットしたのはなぜか。",
+          "source": "ITmedia ビジネスオンライン",
+          "url": "https://www.itmedia.co.jp/business/articles/2612/31/news005.html",
+          "published": "Thu, 31 Dec 2026 06:00:00 +0900"
+        },
+        {
+          "title": "JAL 羽田の手荷物預けで不具合",
+          "summary": "",
+          "source": "Yahoo!ニュース（経済）",
+          "url": "https://news.yahoo.co.jp/pickup/6608558?source=rss",
+          "published": "Sat, 02 Jan 2027 05:54:01 GMT"
+        },
+        {
+          "title": "雪予報 全国の鉄道やフライト情報",
+          "summary": "最新の鉄道運行情報、フライト情報。災害による交通機関への影響を確認。",
+          "source": "Yahoo!ニュース（経済）",
+          "url": "https://news.yahoo.co.jp/pickup/6608501?source=rss",
+          "published": "Fri, 01 Jan 2027 14:31:10 GMT"
+        },
+        {
+          "title": "年賀状の元日配達 3億通下回る",
+          "summary": "",
+          "source": "Yahoo!ニュース（経済）",
+          "url": "https://news.yahoo.co.jp/pickup/6608418?source=rss",
+          "published": "Fri, 01 Jan 2027 01:24:21 GMT"
+        },
+        {
+          "title": "こどもNISAスタート 年間60万円",
+          "summary": "",
+          "source": "Yahoo!ニュース（経済）",
+          "url": "https://news.yahoo.co.jp/pickup/6608413?source=rss",
+          "published": "Fri, 01 Jan 2027 00:46:09 GMT"
+        },
+        {
+          "title": "JR東「駅そば」3ブランド統合へ",
+          "summary": "",
+          "source": "Yahoo!ニュース（経済）",
+          "url": "https://news.yahoo.co.jp/pickup/6608567?source=rss",
+          "published": "Sat, 02 Jan 2027 07:05:37 GMT"
+        },
+        {
+          "title": "ペット用おせちに商機 紀文も参入",
+          "summary": "",
+          "source": "Yahoo!ニュース（経済）",
+          "url": "https://news.yahoo.co.jp/pickup/6608514?source=rss",
+          "published": "Fri, 01 Jan 2027 23:51:38 GMT"
+        },
+        {
+          "title": "TDL 新アトラクションの仕掛けは",
+          "summary": "",
+          "source": "Yahoo!ニュース（経済）",
+          "url": "https://news.yahoo.co.jp/pickup/6608461?source=rss",
+          "published": "Fri, 01 Jan 2027 08:02:05 GMT"
+        },
+        {
+          "title": "まるで別班 ミシュラン調査員とは",
+          "summary": "",
+          "source": "Yahoo!ニュース（経済）",
+          "url": "https://news.yahoo.co.jp/pickup/6608464?source=rss",
+          "published": "Fri, 01 Jan 2027 08:35:11 GMT"
+        }
+      ]
+    },
+    "lifestyle": {
+      "label": "社会・くらし",
+      "candidates": [
+        {
+          "title": "【速報中】アメリカとイスラエル イラン攻撃 イランは報復",
+          "summary": "アメリカとイスラエルは共同でイランへの大規模な攻撃を再び開始し、イランの最高指導者モジタバ・ハメネイ師が退避していたとみられる地下ごうが攻撃されたと伝えられ、モジタバ師の安否が焦点のひとつとなっていま…",
+          "source": "NHK ニュース",
+          "url": "https://news.web.nhk/newsweb/na/nd-20270102de00263",
+          "published": "Sat, 02 Jan 2027 17:04:56 +0900"
+        },
+        {
+          "title": "ペルシャ湾周辺でのタンカー接岸禁止へ イラン革命防衛隊",
+          "summary": "イランの革命防衛隊は2日、「現地時間の2日午後5時（日本時間の2日午後10時半）から、ペルシャ湾とオマーン湾の沿岸にある石油ターミナルへのタンカーの接岸を禁止する」としたうえで「違反した石油ターミナル…",
+          "source": "NHK ニュース",
+          "url": "https://news.web.nhk/newsweb/na/nd-20270102de00430",
+          "published": "Sat, 02 Jan 2027 14:59:00 +0900"
+        },
+        {
+          "title": "トランプ大統領 モジタバ師の殺害は「五分五分 あるいは7対3」",
+          "summary": "アメリカのトランプ大統領は1日夜、有力紙ニューヨーク・タイムズの取材に対して、アメリカの攻撃目標はイランの最高指導者モジタバ師と革命防衛隊の総司令官がともに出席していたとみられる会合だったと明らかにし…",
+          "source": "NHK ニュース",
+          "url": "https://news.web.nhk/newsweb/na/nd-20270102de00392",
+          "published": "Sat, 02 Jan 2027 13:27:40 +0900"
+        },
+        {
+          "title": "【デスク解説】アメリカとイスラエル イランに大規模攻撃",
+          "summary": "アメリカとイスラエルは共同でイランへの大規模な攻撃を行ったと明らかにしました。 イランはただちに報復としてアメリカやイスラエルの基地などに対しミサイル攻撃を開始し、戦闘の激化やエネルギー市場などへの影…",
+          "source": "NHK ニュース",
+          "url": "https://news.web.nhk/newsweb/na/nd-20270102de00308",
+          "published": "Sat, 02 Jan 2027 14:08:26 +0900"
+        },
+        {
+          "title": "日本海側中心に積雪急増 福島県に「短時間大雪」交通影響警戒",
+          "summary": "強い冬型の気圧配置と上空の寒気の影響で北日本や北陸を中心に大雪となっていて、気象庁は午前10時前、福島県の会津北部と会津中部では大規模な交通障害の危険性が高まっているとして、「短時間大雪」の気象防災速…",
+          "source": "NHK ニュース",
+          "url": "https://news.web.nhk/newsweb/na/nd-20270101de00177",
+          "published": "Sat, 02 Jan 2027 14:53:55 +0900"
+        },
+        {
+          "title": "【交通影響】空の便で欠航相次ぐ 新幹線おおむね平常通り運転",
+          "summary": "大雪や強風による、交通機関への影響です。",
+          "source": "NHK ニュース",
+          "url": "https://news.web.nhk/newsweb/na/nd-20270102de00222",
+          "published": "Sat, 02 Jan 2027 13:45:59 +0900"
+        },
+        {
+          "title": "羽田空港 日本航空の手荷物システムで不具合 欠航12便 遅れも",
+          "summary": "羽田空港では2日午前中から日本航空の手荷物の預け入れなどに関わるシステムで不具合が発生し、この影響で羽田空港を発着する日本航空の便に欠航や遅れが出ました。",
+          "source": "NHK ニュース",
+          "url": "https://news.web.nhk/newsweb/na/nd-20270102de00436",
+          "published": "Sat, 02 Jan 2027 16:56:58 +0900"
+        },
+        {
+          "title": "首相 イラン巡り「重大な関心」",
+          "summary": "",
+          "source": "Yahoo!ニュース（国内）",
+          "url": "https://news.yahoo.co.jp/pickup/6608578?source=rss",
+          "published": "Sat, 02 Jan 2027 07:45:35 GMT"
+        },
+        {
+          "title": "皇居で新年一般参賀 陛下のお言葉",
+          "summary": "",
+          "source": "Yahoo!ニュース（国内）",
+          "url": "https://news.yahoo.co.jp/pickup/6608540?source=rss",
+          "published": "Sat, 02 Jan 2027 03:46:53 GMT"
+        },
+        {
+          "title": "日本海側 3日朝にかけ大雪ピーク",
+          "summary": "",
+          "source": "Yahoo!ニュース（国内）",
+          "url": "https://news.yahoo.co.jp/pickup/6608571?source=rss",
+          "published": "Sat, 02 Jan 2027 07:30:23 GMT"
+        },
+        {
+          "title": "能登地震3年 あなたの感じたこと",
+          "summary": "",
+          "source": "Yahoo!ニュース（国内）",
+          "url": "https://news.yahoo.co.jp/pickup/6608423?source=rss",
+          "published": "Fri, 01 Jan 2027 02:06:49 GMT"
+        },
+        {
+          "title": "公立高の教員 5年で6000人増員へ",
+          "summary": "",
+          "source": "Yahoo!ニュース（国内）",
+          "url": "https://news.yahoo.co.jp/pickup/6608486?source=rss",
+          "published": "Fri, 01 Jan 2027 12:07:27 GMT"
+        },
+        {
+          "title": "逮捕の陸自OB 50人をグループ化",
+          "summary": "",
+          "source": "Yahoo!ニュース（国内）",
+          "url": "https://news.yahoo.co.jp/pickup/6608400?source=rss",
+          "published": "Thu, 31 Dec 2026 22:36:19 GMT"
+        },
+        {
+          "title": "自由党・小沢氏 党勢拡大を決意",
+          "summary": "",
+          "source": "Yahoo!ニュース（国内）",
+          "url": "https://news.yahoo.co.jp/pickup/6608484?source=rss",
+          "published": "Fri, 01 Jan 2027 11:35:17 GMT"
+        },
+        {
+          "title": "三が日は体験期間「171」への電話",
+          "summary": "",
+          "source": "Yahoo!ニュース（国内）",
+          "url": "https://news.yahoo.co.jp/pickup/6608470?source=rss",
+          "published": "Fri, 01 Jan 2027 09:39:18 GMT"
+        }
+      ]
+    },
+    "culture_sports": {
+      "label": "文化・スポーツ",
+      "candidates": [
+        {
+          "title": "子どもとの触れ合い「不適切行為」か 判断迷う保育所職員が7割",
+          "summary": "子どもへの性暴力を防ぐための新たな法律が施行されるなか、子どもとの触れ合いなどが「不適切な行為」にあたるかどうか、保育所などの職員のおよそ7割が判断に迷うと回答したことが民間企業の調査でわかりました。",
+          "source": "NHK ニュース（文化・エンタメ）",
+          "url": "https://news.web.nhk/newsweb/na/nd-20270102de00440",
+          "published": "Sat, 02 Jan 2027 15:54:26 +0900"
+        },
+        {
+          "title": "デパートで初売り始まる 食品の福袋を増やす 物価高続くなか",
+          "summary": "都内の一部のデパートでは新春恒例の「初売り」が始まり、物価高が続くなか食品の福袋などを買い求める多くの人でにぎわっています。",
+          "source": "NHK ニュース（文化・エンタメ）",
+          "url": "https://news.web.nhk/newsweb/na/nd-20270102de00356",
+          "published": "Sat, 02 Jan 2027 13:18:32 +0900"
+        },
+        {
+          "title": "2027年元日 新年を迎えた各地の動き",
+          "summary": "新年を迎えた全国各地の動きをまとめました。",
+          "source": "NHK ニュース（文化・エンタメ）",
+          "url": "https://news.web.nhk/newsweb/na/nd-20270101de99920",
+          "published": "Fri, 01 Jan 2027 18:10:00 +0900"
+        },
+        {
+          "title": "秋田 大みそかに無病息災願う「男鹿のナマハゲ」",
+          "summary": "大みそかの夜、秋田県男鹿市では鬼のような面をかぶった男性が地域の家々をまわって無病息災を願う伝統行事「男鹿のナマハゲ」が行われています。",
+          "source": "NHK ニュース（文化・エンタメ）",
+          "url": "https://news.web.nhk/newsweb/na/nd-20261231de99781",
+          "published": "Thu, 31 Dec 2026 19:55:32 +0900"
+        },
+        {
+          "title": "大みそか 各地で新年迎える動き 「年越しそば」「おたき上げ」",
+          "summary": "大みそかの31日、「年越しそば」や「おたき上げ」など、新年を迎える各地の動きを取材しました。「うどん県」としてPRしている香川では、「年越しうどん」を食べようと午前中から多くの人が店を訪れていたほか、…",
+          "source": "NHK ニュース（文化・エンタメ）",
+          "url": "https://news.web.nhk/newsweb/na/nd-20261231de99661",
+          "published": "Thu, 31 Dec 2026 17:54:00 +0900"
+        },
+        {
+          "title": "年越しそば 多くの人でにぎわう 物価高で値上げも",
+          "summary": "大みそかの31日、都内のそば店では年越しそばを求める多くの人でにぎわっています。",
+          "source": "NHK ニュース（文化・エンタメ）",
+          "url": "https://news.web.nhk/newsweb/na/nd-20261231de99634",
+          "published": "Thu, 31 Dec 2026 11:59:00 +0900"
+        },
+        {
+          "title": "「こどもNISA」 1月から開始へ",
+          "summary": "個人投資家向けの優遇税制「NISA」は、1月から、長期の資産形成を目指す「つみたて投資枠」に限って年齢制限が撤廃され、0歳から17歳の未成年も利用できるようになります。",
+          "source": "NHK ニュース（文化・エンタメ）",
+          "url": "https://news.web.nhk/newsweb/na/nd-20261231de99628",
+          "published": "Thu, 31 Dec 2026 11:26:00 +0900"
+        },
+        {
+          "title": "“小さく切って” もちの窒息事故に注意呼びかけ 消費者庁",
+          "summary": "正月はもちをのどに詰まらせる窒息事故が相次いでいて、高齢者の死亡事故も後を絶たないことから、消費者庁は食べる際は小さく切るなど、注意するように呼びかけています。",
+          "source": "NHK ニュース（文化・エンタメ）",
+          "url": "https://news.web.nhk/newsweb/na/nd-20261231de99622",
+          "published": "Thu, 31 Dec 2026 10:59:00 +0900"
+        },
+        {
+          "title": "出産無償化へ 2028年2月に新たな仕組み開始 妊婦に現金給付",
+          "summary": "出産の無償化に向けて、公的医療保険で賄う新たな仕組みが2028年2月から始まります。出産の基本単価は55万円としたうえで、すべての妊婦に2万円の現金給付を行うほか、一連の費用を本人が把握できるよう、医…",
+          "source": "NHK ニュース（文化・エンタメ）",
+          "url": "https://news.web.nhk/newsweb/na/nd-20261231de99619",
+          "published": "Thu, 31 Dec 2026 10:42:00 +0900"
+        },
+        {
+          "title": "障害者への虐待 昨年度4088件 統計開始以降最多 厚労省",
+          "summary": "障害がある人への虐待が確認された件数は、昨年度、全国で4088件で、統計を取り始めてから最も多くなりました。",
+          "source": "NHK ニュース（文化・エンタメ）",
+          "url": "https://news.web.nhk/newsweb/na/nd-20261230de99548",
+          "published": "Thu, 31 Dec 2026 08:07:29 +0900"
+        },
+        {
+          "title": "原晋監督 復路は中大優位と予想",
+          "summary": "",
+          "source": "Yahoo!ニュース（スポーツ）",
+          "url": "https://news.yahoo.co.jp/pickup/6608579?source=rss",
+          "published": "Sat, 02 Jan 2027 07:51:20 GMT"
+        },
+        {
+          "title": "異変の東洋5区・林柚杏 緊急搬送",
+          "summary": "",
+          "source": "Yahoo!ニュース（スポーツ）",
+          "url": "https://news.yahoo.co.jp/pickup/6608559?source=rss",
+          "published": "Sat, 02 Jan 2027 06:14:14 GMT"
+        },
+        {
+          "title": "箱根駅伝 早大が往路優勝",
+          "summary": "",
+          "source": "Yahoo!ニュース（スポーツ）",
+          "url": "https://news.yahoo.co.jp/pickup/6608546?source=rss",
+          "published": "Sat, 02 Jan 2027 04:36:14 GMT"
+        },
+        {
+          "title": "早大「山の名探偵」悲願の区間賞",
+          "summary": "",
+          "source": "Yahoo!ニュース（スポーツ）",
+          "url": "https://news.yahoo.co.jp/pickup/6608552?source=rss",
+          "published": "Sat, 02 Jan 2027 05:33:49 GMT"
+        },
+        {
+          "title": "青学 フィニッシュ直前5位に後退",
+          "summary": "",
+          "source": "Yahoo!ニュース（スポーツ）",
+          "url": "https://news.yahoo.co.jp/pickup/6608550?source=rss",
+          "published": "Sat, 02 Jan 2027 05:35:56 GMT"
+        },
+        {
+          "title": "失速の日大キップケメイ 救急搬送",
+          "summary": "",
+          "source": "Yahoo!ニュース（スポーツ）",
+          "url": "https://news.yahoo.co.jp/pickup/6608530?source=rss",
+          "published": "Sat, 02 Jan 2027 02:09:30 GMT"
+        },
+        {
+          "title": "オコエ瑠偉が現役引退を発表",
+          "summary": "",
+          "source": "Yahoo!ニュース（スポーツ）",
+          "url": "https://news.yahoo.co.jp/pickup/6608481?source=rss",
+          "published": "Fri, 01 Jan 2027 10:53:42 GMT"
+        },
+        {
+          "title": "黒田朝日 強風で「夢消え去った」",
+          "summary": "",
+          "source": "Yahoo!ニュース（スポーツ）",
+          "url": "https://news.yahoo.co.jp/pickup/6608497?source=rss",
+          "published": "Fri, 01 Jan 2027 13:47:11 GMT"
+        }
+      ]
+    }
+  }
+}
